@@ -1166,10 +1166,12 @@ function renderGeneratorForm() {
   els.generatorBody.innerHTML = `
     <form id="generator-form" class="generator-form" autocomplete="off">
       <section><h3>Goal</h3><div class="option-grid">${optionCards("goal", GOALS, g.goal)}</div></section>
+      <div class="gen-row">
       <section><h3>Training days per week</h3>
         <div class="stepper inline"><button type="button" data-days="-1" aria-label="Fewer days">−</button><strong id="gen-days">${g.daysPerWeek}</strong><button type="button" data-days="1" aria-label="More days">+</button></div></section>
-      <section><h3>Training structure</h3><div class="option-grid">${optionCards("split", SPLITS, g.split)}</div></section>
       <section><h3>Time per session</h3>${sel("gen-time", times, g.minutesPerSession)}</section>
+      </div>
+      <section><h3>Training structure</h3><div class="option-grid">${optionCards("split", SPLITS, g.split)}</div></section>
       <section><h3>Where do you train?</h3>
         <div class="option-grid two">${optionCards("gymType", [
           { id: "commercial", title: "Commercial gym", blurb: "Assume everything is available." },
@@ -1203,7 +1205,7 @@ function renderGeneratorForm() {
         </div>
       </details>
       <section><h3>Program name</h3><input id="gen-name" type="text" maxlength="80" value="${escapeHTML(g.name)}" /></section>
-      <div class="generator-actions"><button type="submit" class="btn btn-primary">Generate program</button></div>
+      <div class="generator-actions sticky"><span class="muted">You can edit everything after generating.</span><button type="submit" class="btn btn-primary">Generate program</button></div>
     </form>`;
   if (advancedOpen) els.generatorBody.querySelector("details.advanced").open = true;
   els.generatorBody.scrollTop = scroll;
