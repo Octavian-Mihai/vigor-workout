@@ -37,6 +37,9 @@ struct ProgramBackup: Codable, Equatable {
     var isActive: Bool
     var createdAt: Date
     var days: [DayBackup]
+    /// Week-by-week targets for generated programs. Absent in older files.
+    var periodization: PeriodizationPlan? = nil
+    var blockStartDate: Date? = nil
 }
 
 struct DayBackup: Codable, Equatable {
@@ -56,6 +59,7 @@ struct ExerciseBackup: Codable, Equatable {
     var equipment: String?
     var restSeconds: Int? = nil
     var supersetGroupID: UUID? = nil
+    var slotID: UUID? = nil
 }
 
 struct SessionBackup: Codable, Equatable {
@@ -158,11 +162,14 @@ enum WorkoutBackupService {
                             sortIndex: item.sortIndex,
                             equipment: item.equipmentRaw,
                             restSeconds: item.restSeconds,
-                            supersetGroupID: item.supersetGroupID
+                            supersetGroupID: item.supersetGroupID,
+                            slotID: item.slotID
                         )
                     }
                 )
-            }
+            },
+            periodization: program.plan,
+            blockStartDate: program.blockStartDate
         )
     }
 
@@ -309,6 +316,8 @@ enum WorkoutBackupService {
             let model = Program(name: program.name, isActive: program.isActive)
             model.uuid = program.uuid
             model.createdAt = program.createdAt
+            model.plan = program.periodization
+            model.blockStartDate = program.blockStartDate
             context.insert(model)
             for day in program.days {
                 let dayModel = ProgramDay(name: day.name, sortIndex: day.sortIndex)
@@ -328,6 +337,7 @@ enum WorkoutBackupService {
                     )
                     exercise.restSeconds = item.restSeconds
                     exercise.supersetGroupID = item.supersetGroupID
+                    exercise.slotID = item.slotID
                     exercise.day = dayModel
                     context.insert(exercise)
                 }

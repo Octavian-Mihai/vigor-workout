@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4285A7D6CF88196C9C36277F /* PeriodizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79974C5B6DCC44060654403B /* PeriodizationTests.swift */; };
+		39B341989C02D5D1967F7DCA /* PeriodizationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838263374712013B112D27A7 /* PeriodizationPlan.swift */; };
 		0126B85EECC64319AB90AEC1 /* CustomExercisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7963774C6CCC3129D3129F2C /* CustomExercisesView.swift */; };
 		0439670D598EB087C65C1C5B /* ProgramListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E870781319990B4023EBB2EA /* ProgramListView.swift */; };
 		083063D580CE8FA180F346AC /* LiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45807FC427FAE0EEE6D1465B /* LiveSessionView.swift */; };
@@ -180,6 +182,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		79974C5B6DCC44060654403B /* PeriodizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodizationTests.swift; sourceTree = "<group>"; };
+		838263374712013B112D27A7 /* PeriodizationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodizationPlan.swift; sourceTree = "<group>"; };
 		00E4EB5C27A86B9434FB5B96 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0662255441A822F38E051DE0 /* ExercisePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePreviewSheet.swift; sourceTree = "<group>"; };
 		06E683E77D158F57A447DF81 /* WorkoutApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutApp.swift; sourceTree = "<group>"; };
@@ -466,6 +470,7 @@
 			children = (
 				1F8ABF239EC4A2FE587DCA3C /* ExerciseCatalog.swift */,
 				F045F3A11D4A17D7666C6F20 /* Models.swift */,
+				838263374712013B112D27A7 /* PeriodizationPlan.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -648,6 +653,7 @@
 				69DDEBD5BD181D3A6C036E07 /* CheckInReminderTests.swift */,
 				4B82121792A2271006FA9301 /* MuscleGroupMappingTests.swift */,
 				2237F5E5F8FD3F07DAB02CE9 /* OneRMTests.swift */,
+				79974C5B6DCC44060654403B /* PeriodizationTests.swift */,
 				3FD57DB844D3ACD86162E725 /* TrainingAdvisorTests.swift */,
 				80EC6D297D2BC0ADA483FEC2 /* VelocityAnalyzerTests.swift */,
 				7E1C0A5D3B9F4C28A6D10E04 /* ProgramCycleAnalyticsTests.swift */,
@@ -942,6 +948,7 @@
 				5101E2177DCC7D87C58BF234 /* MeasurementDetailView.swift in Sources */,
 				62C04E75C7DA749E7581BE09 /* MeasurementsView.swift in Sources */,
 				312109604BB6767FA00B4EAD /* Models.swift in Sources */,
+				39B341989C02D5D1967F7DCA /* PeriodizationPlan.swift in Sources */,
 				445CC27D599AD582890650BD /* MuscleFreshnessView.swift in Sources */,
 				E1A0F2E2490F92146B1EE1D7 /* NextWorkoutResolver.swift in Sources */,
 				34500F985F4F2C08412EA9A0 /* OneRM.swift in Sources */,
@@ -1013,6 +1020,7 @@
 				B69C878B6ECE782F0C5EFF2D /* CheckInReminderTests.swift in Sources */,
 				6FA71F8EF2D868CB6F6EFD0F /* MuscleGroupMappingTests.swift in Sources */,
 				3718926A40ED4604A90976ED /* OneRMTests.swift in Sources */,
+				4285A7D6CF88196C9C36277F /* PeriodizationTests.swift in Sources */,
 				B4F2655988D672CD07C4DF65 /* TrainingAdvisorTests.swift in Sources */,
 				38E0997E19DFE8AE6E463E3C /* VelocityAnalyzerTests.swift in Sources */,
 				7E1C0A5D3B9F4C28A6D10E03 /* ProgramCycleAnalyticsTests.swift in Sources */,

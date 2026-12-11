@@ -60,6 +60,8 @@ enum ProgramTemplateService {
 
         let model = Program(name: programName, isActive: false)
         model.createdAt = file.program.createdAt
+        model.plan = file.program.periodization
+        model.blockStartDate = file.program.periodization == nil ? nil : Date()
         context.insert(model)
 
         for day in file.program.days.sorted(by: { $0.sortIndex < $1.sortIndex }) {
@@ -79,6 +81,7 @@ enum ProgramTemplateService {
                     supersetGroupID: item.supersetGroupID
                 )
                 exercise.restSeconds = item.restSeconds
+                exercise.slotID = item.slotID
                 exercise.day = dayModel
                 context.insert(exercise)
             }

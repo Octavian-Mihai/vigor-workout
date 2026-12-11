@@ -24,6 +24,10 @@ final class Program {
     var name: String
     var isActive: Bool
     var createdAt: Date
+    /// JSON of a `PeriodizationPlan`; empty for programs without week-by-week targets.
+    var periodizationJSON: String = ""
+    /// When the current training block began. Weeks are counted from here.
+    var blockStartDate: Date? = nil
 
     @Relationship(deleteRule: .cascade, inverse: \ProgramDay.program)
     var days: [ProgramDay]
@@ -38,6 +42,21 @@ final class Program {
 
     var orderedDays: [ProgramDay] {
         days.sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    var plan: PeriodizationPlan? {
+        get {
+            guard !periodizationJSON.isEmpty,
+                  let data = periodizationJSON.data(using: .utf8) else { return nil }
+            return try? JSONDecoder().decode(PeriodizationPlan.self, from: data)
+        }
+        set {
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else {
+                periodizationJSON = ""
+                return
+            }
+            periodizationJSON = String(data: data, encoding: .utf8) ?? ""
+        }
     }
 }
 
@@ -74,6 +93,8 @@ final class DayExercise {
     var equipmentRaw: String = ""
     var restSeconds: Int? = nil
     var supersetGroupID: UUID? = nil
+    /// Stable id the program's `PeriodizationPlan` uses to find this exercise's weekly targets.
+    var slotID: UUID? = nil
     var day: ProgramDay?
 
     init(
