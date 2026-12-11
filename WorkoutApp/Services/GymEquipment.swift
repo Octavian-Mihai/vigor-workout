@@ -4,14 +4,14 @@ import Foundation
 /// A commercial gym is treated as having all of it.
 enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
     // Free weights
-    case barbell, dumbbells, trapBar, kettlebell
+    case barbell, dumbbells, trapBar, kettlebell, landmine
     // Racks, benches and bars
-    case rack, bench, pullUpBar, backExtension, dipBars, abWheel, gluteHam
+    case rack, bench, pullUpBar, backExtension, dipBars, abWheel, gluteHam, reverseHyper
     // Cables
     case cable
     // Machines
     case smith, latPulldown, rowMachine, legPress, hackSquat, legExtension, legCurl, calfMachine
-    case chestPress, shoulderPress, pecDeck, assistedPullUp, absMachine
+    case chestPress, shoulderPress, pecDeck, assistedPullUp, absMachine, hipThrustMachine, armMachine
 
     var id: String { rawValue }
 
@@ -21,6 +21,10 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         case .dumbbells: return "Dumbbells"
         case .trapBar: return "Trap (hex) bar"
         case .kettlebell: return "Kettlebell"
+        case .landmine: return "Landmine attachment"
+        case .reverseHyper: return "Reverse hyper"
+        case .hipThrustMachine: return "Hip thrust machine"
+        case .armMachine: return "Arm machine (preacher curl / triceps)"
         case .dipBars: return "Dip bars / parallel bars"
         case .abWheel: return "Ab wheel"
         case .gluteHam: return "Glute-ham developer"
@@ -28,7 +32,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         case .bench: return "Adjustable bench"
         case .pullUpBar: return "Pull-up bar"
         case .backExtension: return "Back extension bench"
-        case .cable: return "Cable machine / functional trainer"
+        case .cable: return "Cable tower / functional trainer / digital resistance"
         case .smith: return "Smith machine"
         case .latPulldown: return "Lat pulldown machine"
         case .rowMachine: return "Row machine (seated / T-bar)"
@@ -55,8 +59,8 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
 
     var group: Group {
         switch self {
-        case .barbell, .dumbbells, .trapBar, .kettlebell: return .freeWeights
-        case .rack, .bench, .pullUpBar, .backExtension, .dipBars, .abWheel, .gluteHam: return .racksAndBenches
+        case .barbell, .dumbbells, .trapBar, .kettlebell, .landmine: return .freeWeights
+        case .rack, .bench, .pullUpBar, .backExtension, .dipBars, .abWheel, .gluteHam, .reverseHyper: return .racksAndBenches
         case .cable: return .cables
         default: return .machines
         }
@@ -85,7 +89,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         "overhead-press": [.barbell, .rack],
         "dumbbell-shoulder-press": [.dumbbells],
         "machine-shoulder-press": [.shoulderPress],
-        "landmine-press": [.barbell],
+        "landmine-press": [.barbell, .landmine],
         "lat-pulldown": [.latPulldown],
         "close-grip-lat-pulldown": [.latPulldown],
         "wide-grip-lat-pulldown": [.latPulldown],
@@ -149,7 +153,11 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         "ab-crunch-machine": [.absMachine],
         "dips": [.dipBars],
         "kettlebell-swing": [.kettlebell],
-        "landmine-row": [.barbell],
+        "landmine-row": [.barbell, .landmine],
+        "landmine-squat": [.barbell, .landmine],
+        "hip-thrust": [.hipThrustMachine],
+        "reverse-hyper": [.reverseHyper],
+        "preacher-curl-machine": [.armMachine],
         "ab-wheel": [.abWheel],
         "glute-ham-raise": [.gluteHam],
         "concentration-curl": [.dumbbells],

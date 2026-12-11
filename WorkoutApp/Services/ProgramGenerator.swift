@@ -126,10 +126,10 @@ enum ProgramGenerator {
                         "machine-row", "chest-supported-t-bar-row", "one-arm-cable-row", "landmine-row", "inverted-row"]
             case .squat:
                 return ["back-squat", "leg-press", "hack-squat", "front-squat", "goblet-squat", "smith-machine-squat",
-                        "belt-squat", "pendulum-squat", "box-squat"]
+                        "belt-squat", "pendulum-squat", "box-squat", "landmine-squat"]
             case .hinge:
-                return ["romanian-deadlift", "barbell-hip-thrust", "deadlift", "trap-bar-deadlift", "good-morning",
-                        "back-extension", "glute-ham-raise", "sumo-deadlift", "single-leg-romanian-deadlift", "kettlebell-swing"]
+                return ["romanian-deadlift", "barbell-hip-thrust", "hip-thrust", "deadlift", "trap-bar-deadlift", "good-morning",
+                        "back-extension", "glute-ham-raise", "reverse-hyper", "sumo-deadlift", "single-leg-romanian-deadlift", "kettlebell-swing"]
             case .lunge:
                 return ["bulgarian-split-squat", "walking-lunge", "reverse-lunge", "step-up", "forward-lunge"]
             case .kneeFlexion:
@@ -143,7 +143,7 @@ enum ProgramGenerator {
             case .rearDelt:
                 return ["reverse-pec-deck", "rear-delt-fly", "cable-rear-delt-fly", "face-pull"]
             case .biceps:
-                return ["dumbbell-curl", "cable-curl", "barbell-curl", "hammer-curl", "incline-dumbbell-curl", "preacher-curl", "concentration-curl"]
+                return ["dumbbell-curl", "cable-curl", "barbell-curl", "hammer-curl", "incline-dumbbell-curl", "preacher-curl", "preacher-curl-machine", "concentration-curl"]
             case .triceps:
                 return ["tricep-pushdown", "overhead-cable-triceps-extension", "skull-crusher"]
             case .chestIsolation:
