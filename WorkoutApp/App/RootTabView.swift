@@ -16,6 +16,7 @@ struct RootTabView: View {
     @AppStorage(StressVisibility.showAnalysisKey) private var showStressAnalysis = true
     @AppStorage("hasSeenAppGuide") private var hasSeenAppGuide = false
     @State private var tour = AppTourController()
+    @State private var widgetRefreshTask: Task<Void, Never>?
 
     private var accent: Color {
         appTheme.accent
@@ -139,6 +140,9 @@ struct RootTabView: View {
             sessionStore.restoreIfNeeded(context: modelContext)
         }
         .task {
+            // Let the first screen draw before the slow work (Health queries, widget stats) starts.
+            try? await Task.sleep(for: .milliseconds(1200))
+            guard !Task.isCancelled else { return }
             if health.isAvailable {
                 await health.requestAndLoad()
             }
@@ -185,7 +189,17 @@ struct RootTabView: View {
         }
     }
 
+    /// Coalesces bursts of triggers (launch, scene change, Health load) into one snapshot write.
     private func refreshWidgetSnapshot() {
+        widgetRefreshTask?.cancel()
+        widgetRefreshTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            writeWidgetSnapshot()
+        }
+    }
+
+    private func writeWidgetSnapshot() {
         WidgetSnapshotSync.write(
             sessions: sessions,
             programs: programs,

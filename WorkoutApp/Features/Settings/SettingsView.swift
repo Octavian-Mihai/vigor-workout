@@ -23,7 +23,7 @@ struct SettingsView: View {
     @AppStorage(EquipmentSettings.barbellBarLbKey) private var barbellBarLb = EquipmentSettings.defaultBarLb
     @AppStorage(StressVisibility.showAnalysisKey) private var showStressAnalysis = true
     @AppStorage(StressVisibility.colorPresetKey) private var stressColorPresetRaw = StressColorPreset.classic.rawValue
-    @AppStorage(CheckInVisibility.showOnHomeKey) private var showDailyCheckIn = true
+    @AppStorage(CheckInVisibility.showOnHomeKey) private var showDailyCheckIn = false
     @AppStorage(InfoPageVisibility.showVolumeChartsKey) private var showVolumeCharts = true
     @AppStorage(InfoPageVisibility.showEstimated1RMKey) private var showEstimated1RM = true
     @AppStorage(InfoPageVisibility.showTrainingLoadEvolutionKey) private var showTrainingLoadEvolution = true

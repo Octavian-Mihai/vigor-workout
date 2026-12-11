@@ -1,3 +1,20 @@
+import {
+  GEAR,
+  HOME_DEFAULT_GEAR,
+  GOALS,
+  SPLITS,
+  EXPERIENCE,
+  REP_STYLES,
+  RIR_STYLES,
+  MUSCLES_FOR_FOCUS,
+  defaultInputs,
+  generate,
+  recommendedCompoundShare,
+  resolvedCompoundShare,
+  workingWeeks,
+  weekLabel,
+} from "./generator.js";
+
 const STORAGE_KEY = "program-builder:draft";
 const MUSCLE_VIEW_KEY = "program-builder:muscle-view";
 const DEFAULT_SETS = 3;
@@ -229,6 +246,10 @@ const els = {
   filterCategory: document.getElementById("filter-category"),
   filterEquipment: document.getElementById("filter-equipment"),
   filterMuscle: document.getElementById("filter-muscle"),
+  generateBtn: document.getElementById("generate-btn"),
+  generator: document.getElementById("generator"),
+  generatorClose: document.getElementById("generator-close"),
+  generatorBody: document.getElementById("generator-body"),
   toast: document.getElementById("toast"),
   overview: document.getElementById("overview"),
 };
@@ -246,6 +267,8 @@ function emptyState() {
     name: "",
     createdAt: iso8601(),
     days: [],
+    // Optional week-by-week plan from Smart Generation; targets keyed by exercise slotID.
+    periodization: null,
   };
 }
 
@@ -485,6 +508,7 @@ function restore() {
       uuid: parsed.uuid || crypto.randomUUID(),
       name: parsed.name || "",
       createdAt: parsed.createdAt || iso8601(),
+      periodization: parsed.periodization && parsed.periodization.targets ? parsed.periodization : null,
       days: parsed.days.map((day, index) => ({
         uuid: day.uuid || crypto.randomUUID(),
         name: day.name || `Day ${index + 1}`,
@@ -602,6 +626,7 @@ function render() {
           <div class="exercise-copy">
             <h3>${escapeHTML(item.name)}</h3>
             <p>${escapeHTML(analysisTargets(item).primary.join(" · ") || "—")}</p>
+            ${planLine(item)}
           </div>
           <div class="stepper" data-field="targetSets" data-index="${index}">
             <span class="label">Sets</span>
@@ -1036,6 +1061,7 @@ function renderOverview() {
       <div class="overview-stat"><strong>${snapshot.plannedSets}</strong><span>Sets</span></div>
     </div>
     ${days}
+    ${renderBlockPlan()}
     <p class="overview-caption">Primary muscles get full exercise and set credit. Secondary muscles get half, matching Anatomy 101 volume. Totals count each lift once; per-muscle numbers can add up to more because compounds credit more than one muscle.</p>
     ${insights}
     <div class="overview-block">
@@ -1043,6 +1069,308 @@ function renderOverview() {
       ${renderMuscleView(snapshot)}
     </div>`;
   if (pane) pane.scrollTop = scrollTop;
+}
+
+function planLine(item) {
+  const weeks = item.slotID ? state.periodization?.targets?.[item.slotID] : null;
+  if (!weeks || !weeks.length) return "";
+  const first = weeks[0];
+  return `<p class="plan-line">Week 1: ${first.sets} × ${first.reps} · RIR ${first.rir}</p>`;
+}
+
+function renderBlockPlan() {
+  const plan = state.periodization;
+  const day = selectedDay();
+  if (!plan || !day) return "";
+  const rows = day.exercises.filter((item) => item.slotID && plan.targets[item.slotID]);
+  if (!rows.length) return "";
+  const head = Array.from({ length: plan.weeks }, (_, i) => `<th>${weekLabel(plan, i).replace("Week ", "W")}</th>`).join("");
+  const body = rows
+    .map((item) => {
+      const cells = plan.targets[item.slotID]
+        .map((week, i) => `<td class="${plan.deloadWeek === i + 1 ? "deload" : ""}">${week.sets}×${week.reps}<small>RIR ${week.rir}</small></td>`)
+        .join("");
+      return `<tr><th scope="row">${escapeHTML(item.name)}</th>${cells}</tr>`;
+    })
+    .join("");
+  return `<div class="overview-block">
+    <h3>Training block · ${escapeHTML(day.name || "Day")}</h3>
+    <p class="muted">${plan.weeks} weeks${plan.deloadWeek ? `, week ${plan.deloadWeek} is a deload` : ""}. The app picks this week's target when you start a workout. RIR means reps in reserve.</p>
+    <div class="plan-scroll"><table class="plan-table"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
+  </div>`;
+}
+
+// MARK: Smart Generation wizard
+
+let genInputs = defaultInputs();
+let genResult = null;
+
+function optionCards(name, options, selected) {
+  return options
+    .map(
+      (option) => `<label class="option-card${option.id === selected ? " selected" : ""}">
+        <input type="radio" name="${name}" value="${option.id}" ${option.id === selected ? "checked" : ""} />
+        <strong>${escapeHTML(option.title)}</strong>${option.blurb ? `<span>${escapeHTML(option.blurb)}</span>` : ""}
+      </label>`
+    )
+    .join("");
+}
+
+function repExample(style) {
+  const style_ = style === "auto" ? null : style;
+  const weeks = workingWeeks(genInputs);
+  const resolved = style_ || { strength: "linear", hypertrophy: "staticReps", both: "undulating" }[genInputs.goal];
+  const values = Array.from({ length: weeks }, (_, week) => repsForWeekPreview(8, week, weeks, resolved));
+  return `Reps: ${values.join(" → ")}`;
+}
+
+function repsForWeekPreview(base, week, weeks, style) {
+  const t = weeks > 1 ? week / (weeks - 1) : 0;
+  switch (style) {
+    case "linear": return Math.max(3, base + 2 - Math.round(2 * t));
+    case "reverseLinear": return base + Math.round(3 * t);
+    case "undulating": return week % 2 === 0 ? Math.max(3, base - 1) : base + 3;
+    default: return base;
+  }
+}
+
+function renderGeneratorForm() {
+  const g = genInputs;
+  const advancedOpen = els.generatorBody.querySelector("details.advanced")?.open ?? false;
+  const scroll = els.generatorBody.scrollTop;
+  const share = resolvedCompoundShare(g);
+  const recShare = recommendedCompoundShare(g.goal, g.experience);
+  const groups = [...new Set(GEAR.map((item) => item.group))];
+  const gear = groups
+    .map(
+      (group) => `<div class="gear-group"><h4>${escapeHTML(group)}</h4>${GEAR.filter((item) => item.group === group)
+        .map(
+          (item) => `<label class="check"><input type="checkbox" data-gear="${item.id}" ${g.homeGear.includes(item.id) ? "checked" : ""} /> ${escapeHTML(item.title)}</label>`
+        )
+        .join("")}</div>`
+    )
+    .join("");
+  const focus = MUSCLES_FOR_FOCUS.map(
+    (muscle) => `<label class="focus-row"><span>${escapeHTML(muscle)}</span>
+      <select data-focus="${escapeHTML(muscle)}">
+        <option value="-1" ${g.priorities[muscle] === -1 ? "selected" : ""}>Less</option>
+        <option value="0" ${!g.priorities[muscle] ? "selected" : ""}>Normal</option>
+        <option value="1" ${g.priorities[muscle] === 1 ? "selected" : ""}>More</option>
+      </select></label>`
+  ).join("");
+  const sel = (id, list, value) =>
+    `<select id="${id}">${list.map((o) => `<option value="${o.id}" ${String(o.id) === String(value) ? "selected" : ""}>${escapeHTML(o.title)}</option>`).join("")}</select>`;
+  const times = [20, 40, 60, 90, 120].map((m) => ({ id: m, title: `${m} min` }));
+  const setsOptions = [{ id: "", title: "Recommended (about 3)" }, ...[2, 3, 4, 5, 6].map((n) => ({ id: n, title: `${n} sets` }))];
+  const weekOptions = [{ id: "", title: `Recommended (${workingWeeks({ ...g, workingWeeks: null })} weeks)` }, ...[3, 4, 5, 6, 8].map((n) => ({ id: n, title: `${n} weeks` }))];
+  els.generatorBody.innerHTML = `
+    <form id="generator-form" class="generator-form" autocomplete="off">
+      <section><h3>Goal</h3><div class="option-grid">${optionCards("goal", GOALS, g.goal)}</div></section>
+      <section><h3>Training days per week</h3>
+        <div class="stepper inline"><button type="button" data-days="-1" aria-label="Fewer days">−</button><strong id="gen-days">${g.daysPerWeek}</strong><button type="button" data-days="1" aria-label="More days">+</button></div></section>
+      <section><h3>Training structure</h3><div class="option-grid">${optionCards("split", SPLITS, g.split)}</div></section>
+      <section><h3>Time per session</h3>${sel("gen-time", times, g.minutesPerSession)}</section>
+      <section><h3>Where do you train?</h3>
+        <div class="option-grid two">${optionCards("gymType", [
+          { id: "commercial", title: "Commercial gym", blurb: "Assume everything is available." },
+          { id: "home", title: "Home gym", blurb: "Pick the equipment you have." },
+        ], g.gymType)}</div>
+        ${g.gymType === "home" ? `<div class="gear"><div class="gear-actions"><button type="button" class="btn btn-ghost" data-gear-all>Select all</button><button type="button" class="btn btn-ghost" data-gear-none>Clear</button></div>${gear}</div>` : ""}
+      </section>
+      <section><h3>Experience</h3><div class="option-grid">${optionCards("experience", EXPERIENCE, g.experience)}</div></section>
+      <section><h3>Focus</h3><p class="muted">Give a muscle more or less volume.</p><div class="focus-grid">${focus}</div></section>
+      <details class="advanced">
+        <summary>Advanced options</summary>
+        <div class="adv-block">
+          <h4>Sets per exercise</h4><p class="muted">How many hard sets each exercise gets.</p>${sel("gen-sets", setsOptions, g.setsPerExercise ?? "")}
+        </div>
+        <div class="adv-block">
+          <h4>Compound vs. isolation</h4>
+          <p class="muted">Compound lifts train several muscles at once (squat, bench, rows). Isolation lifts train one (curls, lateral raises). Measured in working sets.</p>
+          <p><strong>${Math.round(share * 100)}% compound | ${Math.round((1 - share) * 100)}% isolation</strong> ${g.compoundShare == null ? `<span class="muted">· recommended</span>` : ""}</p>
+          <input id="gen-share" type="range" min="50" max="90" step="5" value="${Math.round(share * 100)}" />
+          ${g.compoundShare != null ? `<button type="button" class="btn btn-ghost" data-share-reset>Use recommended (${Math.round(recShare * 100)}%)</button>` : ""}
+        </div>
+        <div class="adv-block">
+          <h4>Rep targets across the block</h4><p class="muted">How target reps change week to week. ${escapeHTML(repExample(g.repProgression))}</p>${sel("gen-rep", REP_STYLES, g.repProgression)}
+        </div>
+        <div class="adv-block">
+          <h4>RIR (reps in reserve)</h4><p class="muted">How many reps you should leave in the tank. RIR 3 means you could have done three more.</p>${sel("gen-rir", RIR_STYLES, g.rirProgression)}
+        </div>
+        <div class="adv-block">
+          <h4>Block length</h4>${sel("gen-weeks", weekOptions, g.workingWeeks ?? "")}
+          <label class="check"><input type="checkbox" id="gen-deload" ${g.includeDeload ? "checked" : ""} /> Finish with a deload week</label>
+        </div>
+      </details>
+      <section><h3>Program name</h3><input id="gen-name" type="text" maxlength="80" value="${escapeHTML(g.name)}" /></section>
+      <div class="generator-actions"><button type="submit" class="btn btn-primary">Generate program</button></div>
+    </form>`;
+  if (advancedOpen) els.generatorBody.querySelector("details.advanced").open = true;
+  els.generatorBody.scrollTop = scroll;
+}
+
+function renderGeneratorPreview() {
+  const result = genResult;
+  const plan = result.plan;
+  const days = result.days
+    .map(
+      (day, i) => `<div class="preview-day"><h4>${escapeHTML(day.name)} <span class="muted">~${result.minutesPerDay[i]} min</span></h4>
+        <ul>${day.exercises
+          .map((ex) => {
+            const w1 = plan.targets[ex.slotID][0];
+            return `<li><span>${escapeHTML(ex.catalog.name)}</span><span class="muted">${w1.sets} sets of ${w1.reps} · RIR ${w1.rir}</span></li>`;
+          })
+          .join("")}</ul></div>`
+    )
+    .join("");
+  const sample = result.days[0]?.exercises[0];
+  const sampleRows = sample
+    ? plan.targets[sample.slotID]
+        .map((w, i) => `<tr class="${plan.deloadWeek === i + 1 ? "deload" : ""}"><th scope="row">${weekLabel(plan, i)}</th><td>${w.sets} sets of ${w.reps}</td><td>RIR ${w.rir}</td></tr>`)
+        .join("")
+    : "";
+  els.generatorBody.innerHTML = `
+    <div class="generator-preview">
+      <h3>${escapeHTML(result.name || "My Program")}</h3>
+      <p class="muted">${result.days.length} days per week · ${plan.weeks}-week block${plan.deloadWeek ? " with a deload" : ""}</p>
+      ${days}
+      ${sample ? `<div class="preview-week"><h4>Block example: ${escapeHTML(sample.catalog.name)}</h4><table class="plan-table simple"><tbody>${sampleRows}</tbody></table></div>` : ""}
+      <div class="generator-actions">
+        <button type="button" class="btn" data-gen-back>Back</button>
+        <button type="button" class="btn btn-primary" data-gen-apply>Use this program</button>
+      </div>
+    </div>`;
+}
+
+function openGenerator() {
+  genResult = null;
+  genInputs = defaultInputs();
+  renderGeneratorForm();
+  els.generator.classList.remove("hidden");
+  document.body.classList.add("modal-open");
+}
+
+function closeGenerator() {
+  els.generator.classList.add("hidden");
+  document.body.classList.remove("modal-open");
+}
+
+function applyGenerated(result) {
+  state = {
+    uuid: crypto.randomUUID(),
+    name: result.name.trim() || "My Program",
+    createdAt: iso8601(),
+    periodization: result.plan,
+    days: result.days.map((day) => ({
+      uuid: crypto.randomUUID(),
+      name: day.name,
+      exercises: day.exercises.map((ex) => {
+        const week1 = result.plan.targets[ex.slotID][0];
+        return {
+          catalogId: ex.catalog.id,
+          name: ex.catalog.name,
+          primaryMuscles: [...ex.catalog.primary],
+          secondaryMuscles: [...ex.catalog.secondary],
+          targetSets: week1.sets,
+          targetReps: week1.reps,
+          equipment: ex.catalog.equipment,
+          slotID: ex.slotID,
+        };
+      }),
+    })),
+  };
+  selectedDayId = state.days[0]?.uuid ?? null;
+  persist();
+  render();
+  closeGenerator();
+  showToast("Generated program");
+}
+
+function bindGenerator() {
+  els.generateBtn.addEventListener("click", () => {
+    if (state.days.length > 0 && !window.confirm("Generating a new program replaces your current draft. Continue?")) return;
+    openGenerator();
+  });
+  els.generatorClose.addEventListener("click", closeGenerator);
+  els.generator.addEventListener("click", (event) => {
+    if (event.target === els.generator) closeGenerator();
+  });
+  const body = els.generatorBody;
+  body.addEventListener("change", (event) => {
+    const t = event.target;
+    if (t.name && t.type === "radio") {
+      if (t.name === "daysPerWeek") return;
+      genInputs[t.name] = t.value;
+      // Choosing a split or goal can change which advanced defaults apply.
+      renderGeneratorForm();
+      return;
+    }
+    if (t.dataset.gear) {
+      const set = new Set(genInputs.homeGear);
+      if (t.checked) set.add(t.dataset.gear);
+      else set.delete(t.dataset.gear);
+      genInputs.homeGear = [...set];
+      return;
+    }
+    if (t.dataset.focus) {
+      const value = Number(t.value);
+      if (value === 0) delete genInputs.priorities[t.dataset.focus];
+      else genInputs.priorities[t.dataset.focus] = value;
+      return;
+    }
+    switch (t.id) {
+      case "gen-time": genInputs.minutesPerSession = Number(t.value); break;
+      case "gen-sets": genInputs.setsPerExercise = t.value === "" ? null : Number(t.value); break;
+      case "gen-rep": genInputs.repProgression = t.value; renderGeneratorForm(); break;
+      case "gen-rir": genInputs.rirProgression = t.value; break;
+      case "gen-weeks": genInputs.workingWeeks = t.value === "" ? null : Number(t.value); renderGeneratorForm(); break;
+      case "gen-deload": genInputs.includeDeload = t.checked; break;
+      case "gen-name": genInputs.name = t.value; break;
+      default: break;
+    }
+  });
+  body.addEventListener("input", (event) => {
+    if (event.target.id === "gen-share") {
+      genInputs.compoundShare = Number(event.target.value) / 100;
+      const open = body.querySelector("details.advanced")?.open;
+      renderGeneratorForm();
+      if (open) body.querySelector("details.advanced").open = true;
+    }
+    if (event.target.id === "gen-name") genInputs.name = event.target.value;
+  });
+  body.addEventListener("click", (event) => {
+    const target = event.target;
+    const days = target.closest("[data-days]");
+    if (days) {
+      genInputs.daysPerWeek = Math.min(6, Math.max(2, genInputs.daysPerWeek + Number(days.dataset.days)));
+      document.getElementById("gen-days").textContent = String(genInputs.daysPerWeek);
+      return;
+    }
+    if (target.closest("[data-gear-all]")) {
+      genInputs.homeGear = GEAR.map((item) => item.id);
+      renderGeneratorForm();
+    } else if (target.closest("[data-gear-none]")) {
+      genInputs.homeGear = [];
+      renderGeneratorForm();
+    } else if (target.closest("[data-share-reset]")) {
+      genInputs.compoundShare = null;
+      renderGeneratorForm();
+      body.querySelector("details.advanced").open = true;
+    } else if (target.closest("[data-gen-back]")) {
+      renderGeneratorForm();
+    } else if (target.closest("[data-gen-apply]")) {
+      applyGenerated(genResult);
+    }
+  });
+  body.addEventListener("submit", (event) => {
+    event.preventDefault();
+    genResult = generate(genInputs, catalog);
+    renderGeneratorPreview();
+    body.scrollTop = 0;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !els.generator.classList.contains("hidden")) closeGenerator();
+  });
 }
 
 function bindListDrag(list, onDrop) {
@@ -1135,37 +1463,49 @@ function dayHasExercise(name) {
   return Boolean(selectedDay()?.exercises.some((item) => item.name === name));
 }
 
-function buildExportObject() {
-  const exportedAt = iso8601();
-  const createdSource = state.createdAt ? new Date(state.createdAt) : new Date();
+// Pure: turns a builder state into a ProgramTemplateFile. Exported for tests.
+function exportFromState(source, exportedAt = iso8601()) {
+  const createdSource = source.createdAt ? new Date(source.createdAt) : new Date();
   const createdAt = Number.isNaN(createdSource.getTime()) ? exportedAt : iso8601(createdSource);
-  return {
-    version: 1,
-    exportedAt,
-    program: {
-      uuid: state.uuid,
-      name: state.name.trim(),
-      isActive: false,
-      createdAt,
-      days: state.days.map((day, dayIndex) => ({
-        uuid: day.uuid,
-        name: day.name.trim() || `Day ${dayIndex + 1}`,
-        sortIndex: dayIndex,
-        exercises: day.exercises.map((item, exerciseIndex) => {
-          const mapped = analysisTargets(item);
-          return {
-            name: item.name,
-            primaryMuscles: mapped.primary,
-            secondaryMuscles: mapped.secondary,
-            targetSets: item.targetSets,
-            targetReps: DEFAULT_REPS,
-            sortIndex: exerciseIndex,
-            equipment: item.equipment || inferEquipment(item.name),
-          };
-        }),
-      })),
-    },
-  };
+  const slots = new Set();
+  const days = source.days.map((day, dayIndex) => ({
+    uuid: day.uuid,
+    name: day.name.trim() || `Day ${dayIndex + 1}`,
+    sortIndex: dayIndex,
+    exercises: day.exercises.map((item, exerciseIndex) => {
+      const mapped = analysisTargets(item);
+      const exercise = {
+        name: item.name,
+        primaryMuscles: mapped.primary,
+        secondaryMuscles: mapped.secondary,
+        targetSets: item.targetSets,
+        targetReps: Number(item.targetReps) > 0 ? Number(item.targetReps) : DEFAULT_REPS,
+        sortIndex: exerciseIndex,
+        equipment: item.equipment || inferEquipment(item.name),
+      };
+      if (item.slotID && source.periodization?.targets?.[item.slotID]) {
+        exercise.slotID = item.slotID;
+        slots.add(item.slotID);
+      }
+      return exercise;
+    }),
+  }));
+  const program = { uuid: source.uuid, name: source.name.trim(), isActive: false, createdAt, days };
+  if (source.periodization && slots.size > 0) {
+    // Only keep plan rows for exercises still in the program.
+    const targets = {};
+    for (const slot of slots) targets[slot] = source.periodization.targets[slot];
+    program.periodization = {
+      weeks: source.periodization.weeks,
+      deloadWeek: source.periodization.deloadWeek ?? null,
+      targets,
+    };
+  }
+  return { version: 1, exportedAt, program };
+}
+
+function buildExportObject() {
+  return exportFromState(state);
 }
 
 function downloadExport() {
@@ -1202,6 +1542,10 @@ function importTemplate(raw) {
     uuid: typeof program.uuid === "string" && program.uuid ? program.uuid : crypto.randomUUID(),
     name: program.name,
     createdAt: parseISODate(program.createdAt),
+    periodization:
+      program.periodization && program.periodization.targets && Number(program.periodization.weeks) > 0
+        ? program.periodization
+        : null,
     days: program.days
       .slice()
       .sort((a, b) => (a.sortIndex ?? 0) - (b.sortIndex ?? 0))
@@ -1222,6 +1566,7 @@ function importTemplate(raw) {
                   targetSets: Number(item.targetSets) > 0 ? Number(item.targetSets) : DEFAULT_SETS,
                   targetReps: Number(item.targetReps) > 0 ? Number(item.targetReps) : DEFAULT_REPS,
                   equipment: item.equipment || catalogItem?.equipment || inferEquipment(item.name || ""),
+                  ...(typeof item.slotID === "string" && item.slotID ? { slotID: item.slotID } : {}),
                 };
               })
           : [],
@@ -1400,7 +1745,18 @@ async function init() {
     const stepper = deltaBtn.closest(".stepper");
     const index = Number(stepper.dataset.index);
     const field = stepper.dataset.field;
-    day.exercises[index][field] = clamp(day.exercises[index][field] + Number(deltaBtn.dataset.delta));
+    const delta = Number(deltaBtn.dataset.delta);
+    const before = day.exercises[index][field];
+    day.exercises[index][field] = clamp(before + delta);
+    // Keep the week-by-week plan in step with a manual set change.
+    const slot = day.exercises[index].slotID;
+    if (field === "targetSets" && slot && state.periodization?.targets?.[slot]) {
+      const applied = day.exercises[index][field] - before;
+      state.periodization.targets[slot] = state.periodization.targets[slot].map((week) => ({
+        ...week,
+        sets: Math.max(1, week.sets + applied),
+      }));
+    }
     persist();
     render();
   });
@@ -1439,6 +1795,7 @@ async function init() {
     setMuscleView(button.dataset.muscleView);
   });
 
+  bindGenerator();
   els.exportBtn.addEventListener("click", downloadExport);
   els.importBtn.addEventListener("click", () => els.importFile.click());
   els.importFile.addEventListener("change", async () => {
@@ -1479,6 +1836,7 @@ export {
   mapCatalogMuscle,
   mapCatalogMuscles,
   analysisTargets,
+  exportFromState,
   regionName,
   trimmedNumber,
   listPhrase,

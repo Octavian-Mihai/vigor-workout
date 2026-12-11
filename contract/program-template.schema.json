@@ -21,7 +21,35 @@
         "name": { "type": "string" },
         "isActive": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
-        "days": { "type": "array", "items": { "$ref": "#/$defs/day" } }
+        "days": { "type": "array", "items": { "$ref": "#/$defs/day" } },
+        "periodization": { "$ref": "#/$defs/periodization" },
+        "blockStartDate": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "periodization": {
+      "description": "Optional week-by-week targets. targets is keyed by exercise.slotID; each value has one entry per week, week 1 first.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weeks", "targets"],
+      "properties": {
+        "weeks": { "type": "integer", "minimum": 1 },
+        "deloadWeek": { "type": ["integer", "null"], "minimum": 1 },
+        "targets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sets", "reps", "rir"],
+              "properties": {
+                "sets": { "type": "integer", "minimum": 0 },
+                "reps": { "type": "integer", "minimum": 0 },
+                "rir": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
       }
     },
     "day": {
@@ -47,7 +75,9 @@
         "targetReps": { "type": "integer", "minimum": 0 },
         "sortIndex": { "type": "integer", "minimum": 0 },
         "equipment": { "type": ["string", "null"] },
-        "restSeconds": { "type": ["integer", "null"] }
+        "restSeconds": { "type": ["integer", "null"] },
+        "supersetGroupID": { "type": ["string", "null"] },
+        "slotID": { "type": ["string", "null"] }
       }
     }
   }

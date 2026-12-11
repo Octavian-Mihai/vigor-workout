@@ -130,7 +130,12 @@ extension DeloadAdvisor {
     ) -> DeloadInputs {
         let calendar = Calendar.current
         let finished = sessions.filter { $0.endDate != nil && !$0.sets.isEmpty }
-        let allSets = finished.flatMap(\.sets)
+        // Weekly load looks 6 weeks back and stress ~3 weeks, so older sets never matter here.
+        let recentCutoff = now.addingTimeInterval(-60 * 86_400)
+        let allSets = finished.filter { $0.startDate >= recentCutoff }.flatMap(\.sets)
+        // Lift trends only use the last six sessions of each lift; six months is plenty.
+        let liftCutoff = now.addingTimeInterval(-180 * 86_400)
+        let liftSessions = finished.filter { $0.startDate >= liftCutoff }.sorted { $0.startDate < $1.startDate }
 
         var inputs = DeloadInputs(now: now)
         inputs.sessionDates = finished.map(\.startDate)
@@ -148,8 +153,7 @@ extension DeloadAdvisor {
         ).map(\.total)
 
         for lift in BigLift.allCases {
-            let bests = finished
-                .sorted { $0.startDate < $1.startDate }
+            let bests = liftSessions
                 .compactMap { session -> Double? in
                     session.sets
                         .filter { lift.matches($0.exerciseName) && $0.weight > 0 && $0.reps > 0 }

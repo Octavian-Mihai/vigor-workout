@@ -14,6 +14,10 @@ struct DraftExercise: Identifiable, Codable, Equatable {
     var restSeconds: Int?
     var supersetGroupID: UUID?
     var logged: [DraftSet]
+    /// This week's RIR target from the program's periodization plan, if it has one.
+    var targetRIR: Int?
+    /// Links back to the program exercise so the plan can find it after a template rewrite.
+    var slotID: UUID?
 
     init(
         id: UUID = UUID(),
@@ -25,7 +29,9 @@ struct DraftExercise: Identifiable, Codable, Equatable {
         targetReps: Int? = nil,
         restSeconds: Int? = nil,
         supersetGroupID: UUID? = nil,
-        logged: [DraftSet] = []
+        logged: [DraftSet] = [],
+        targetRIR: Int? = nil,
+        slotID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -37,6 +43,8 @@ struct DraftExercise: Identifiable, Codable, Equatable {
         self.restSeconds = restSeconds
         self.supersetGroupID = supersetGroupID
         self.logged = logged
+        self.targetRIR = targetRIR
+        self.slotID = slotID
     }
 }
 
@@ -128,6 +136,8 @@ final class SessionController: ObservableObject {
     let programDay: ProgramDay?
     let isEmpty: Bool
     let originalNames: [String]
+    /// Which week of the program's training block this session belongs to, when it has a plan.
+    var periodWeek: PeriodizationWeek?
 
     var pastSessions: [WorkoutSession] = []
     private let restTimer: RestTimerService
@@ -137,10 +147,12 @@ final class SessionController: ObservableObject {
         program: Program?,
         programDay: ProgramDay?,
         defaultRest: Int = 90,
-        restTimer: RestTimerService? = nil
+        restTimer: RestTimerService? = nil,
+        week: PeriodizationWeek? = nil
     ) {
         self.program = program
         self.programDay = programDay
+        self.periodWeek = week
         self.isEmpty = programDay == nil
         self.restTimer = restTimer ?? RestTimerService.shared
         self.restDuration = defaultRest
@@ -150,16 +162,21 @@ final class SessionController: ObservableObject {
         if let day = programDay {
             let ordered = day.orderedExercises
             self.originalNames = ordered.map(\.name)
-            let list = ordered.map { item in
-                DraftExercise(
+            let list = ordered.map { item -> DraftExercise in
+                // This week's periodized target wins over the day's own week-1 numbers.
+                let planned = week.flatMap { w in program.flatMap { PeriodizationResolver.target(for: item, program: $0, week: w) } }
+                let reps = planned?.reps ?? item.targetReps
+                return DraftExercise(
                     name: item.name,
                     primaryMuscles: item.primaryMuscles,
                     secondaryMuscles: item.secondaryMuscles,
                     equipment: item.equipment,
-                    targetSets: item.targetSets,
-                    targetReps: item.targetReps > 0 ? item.targetReps : nil,
+                    targetSets: planned?.sets ?? item.targetSets,
+                    targetReps: reps > 0 ? reps : nil,
                     restSeconds: item.restSeconds,
-                    supersetGroupID: item.supersetGroupID
+                    supersetGroupID: item.supersetGroupID,
+                    targetRIR: planned?.rir,
+                    slotID: item.slotID
                 )
             }
             self.exercises = list
@@ -443,10 +460,15 @@ final class SessionController: ObservableObject {
                 draft.weightText = unit.formatNumber(last.weightKg)
                 draft.repsText = "\(last.reps)"
                 draft.rir = last.rir
-            } else if let last = previousSets.last {
-                draft.weightText = unit.formatNumber(last.weight)
-                draft.repsText = "\(last.reps)"
-                draft.rir = last.rir
+            } else {
+                if let last = previousSets.last {
+                    draft.weightText = unit.formatNumber(last.weight)
+                    draft.repsText = "\(last.reps)"
+                    draft.rir = last.rir
+                }
+                // The recommendation wins for reps and RIR; weight still comes from last time.
+                if let target = exercise.targetReps, target > 0 { draft.repsText = "\(target)" }
+                if let rir = exercise.targetRIR { draft.rir = rir }
             }
             draft.didSeed = true
         }
@@ -665,21 +687,14 @@ struct LiveSessionView: View {
                             .background(accent.opacity(0.12))
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
-                    ForEach(controller.exercises) { exercise in
-                        SessionExerciseCard(
-                            controller: controller,
-                            exercise: exercise,
-                            unit: unit,
-                            accent: accent,
-                            previousSets: previousSets(for: exercise.name),
-                            sessions: pastSessions,
-                            showStressAnalysis: showStressAnalysis,
-                            onReorder: { showReorderSheet = true },
-                            onStructureChanged: noteExerciseStructureChanged,
-                            onDeleteSet: { setID in
-                                controller.removeSet(exerciseID: exercise.id, setID: setID)
+                    ForEach(exerciseBlocks) { block in
+                        if block.exercises.count > 1 {
+                            SupersetBlock(accent: accent, names: block.exercises.map(\.name)) {
+                                ForEach(block.exercises) { exercise in exerciseCard(exercise) }
                             }
-                        )
+                        } else if let exercise = block.exercises.first {
+                            exerciseCard(exercise)
+                        }
                     }
 
                     Button {
@@ -719,7 +734,7 @@ struct LiveSessionView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             sessionKeyboard
         }
-        .compactNavigationTitle(controller.programDay?.name ?? "Empty workout")
+        .compactNavigationTitle(sessionTitle)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Close") { onMinimize() }
@@ -854,6 +869,43 @@ struct LiveSessionView: View {
         .onChange(of: controller.watchFinishRequest) { _, _ in
             if controller.loggedSetCount > 0, finishedSession == nil { finish() }
         }
+    }
+
+    /// Consecutive exercises that share a superset group render together as one block.
+    private var exerciseBlocks: [ExerciseBlock] {
+        var blocks: [ExerciseBlock] = []
+        for exercise in controller.exercises {
+            if let group = exercise.supersetGroupID,
+               let last = blocks.last, last.groupID == group {
+                blocks[blocks.count - 1].exercises.append(exercise)
+            } else {
+                blocks.append(ExerciseBlock(id: exercise.id, groupID: exercise.supersetGroupID, exercises: [exercise]))
+            }
+        }
+        return blocks
+    }
+
+    private func exerciseCard(_ exercise: DraftExercise) -> some View {
+        SessionExerciseCard(
+            controller: controller,
+            exercise: exercise,
+            unit: unit,
+            accent: accent,
+            previousSets: previousSets(for: exercise.name),
+            sessions: pastSessions,
+            showStressAnalysis: showStressAnalysis,
+            onReorder: { showReorderSheet = true },
+            onStructureChanged: noteExerciseStructureChanged,
+            onDeleteSet: { setID in
+                controller.removeSet(exerciseID: exercise.id, setID: setID)
+            }
+        )
+    }
+
+    private var sessionTitle: String {
+        guard let name = controller.programDay?.name else { return "Empty workout" }
+        guard let week = controller.periodWeek else { return name }
+        return "\(name) · \(week.label)"
     }
 
     @ViewBuilder
@@ -1066,6 +1118,7 @@ struct LiveSessionView: View {
                 equipment: exercise.equipment,
                 supersetGroupID: exercise.supersetGroupID
             )
+            item.slotID = exercise.slotID
             item.restSeconds = exercise.restSeconds
             item.day = day
             modelContext.insert(item)
@@ -1115,6 +1168,12 @@ struct SessionExerciseCard: View {
         live.logged.count + 1
     }
 
+    /// Set numbers after the one being entered, up to the recommended count.
+    private var upcomingSetNumbers: [Int] {
+        guard live.targetSets > nextSetNumber else { return [] }
+        return Array((nextSetNumber + 1)...live.targetSets)
+    }
+
     private var fatigueHint: String? {
         guard showStressAnalysis else { return nil }
         return StressCalculator.sessionFatigueHint(
@@ -1127,17 +1186,50 @@ struct SessionExerciseCard: View {
         controller.showSuggestion(for: exercise.id)
     }
 
+    /// "5 sets of 7 reps · RIR 3"
+    private func targetSummary(sets: Int, reps: Int?, rir: Int?) -> String {
+        var text = "\(sets) \(sets == 1 ? "set" : "sets")"
+        if let reps { text += " of \(reps) \(reps == 1 ? "rep" : "reps")" }
+        if let rir { text += " · RIR \(rir)" }
+        return text
+    }
+
+    /// The recommendation for this exercise: this week's sets x reps and RIR when the program has a plan,
+    /// otherwise the day's own sets x reps.
+    @ViewBuilder
+    private var targetBanner: some View {
+        if live.targetSets > 0 {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "target")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(accent)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Recommended")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(targetSummary(sets: live.targetSets, reps: live.targetReps, rir: live.targetRIR))
+                        .font(.subheadline.weight(.bold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 4)
+                Text("\(live.logged.count) out of \(live.targetSets) sets done")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 96, alignment: .trailing)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if live.supersetGroupID != nil {
-                Text("SUPERSET")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(accent.opacity(0.14))
-                    .clipShape(Capsule())
-            }
             if controller.latestPRExerciseID == exercise.id,
                let estimate = controller.latestPREstimateKg {
                 Text("New estimated 1RM PR — \(unit.format(estimate))")
@@ -1244,19 +1336,13 @@ struct SessionExerciseCard: View {
                             } else {
                                 Spacer(minLength: 0)
                             }
-                            if live.targetSets > 0 {
-                                Text("\(live.logged.count) out of \(live.targetSets) sets done")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                    .multilineTextAlignment(.trailing)
-                            }
                         }
                     }
                 }
                 .frame(minHeight: thumbnailSize, alignment: .top)
             }
+
+            targetBanner
 
             setColumnHeader
 
@@ -1346,26 +1432,53 @@ struct SessionExerciseCard: View {
                 onRepsTap: {
                     controller.ensureDraft(for: exercise.id, unit: unit, previousSets: previousSets)
                     controller.focusedField = .reps(exercise.id, setID: nil)
-                }
+                },
+                isCurrent: true
             )
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(accent.opacity(weightFocused || repsFocused ? 0.18 : 0.10))
+                    .fill(accent.opacity(weightFocused || repsFocused ? 0.30 : 0.20))
             )
-            .opacity(weightFocused || repsFocused ? 1 : 0.72)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(accent.opacity(weightFocused || repsFocused ? 0.9 : 0.55), lineWidth: 1.5)
+            )
+
+            // The rest of the recommended sets, so the card shows the whole plan at a glance.
+            ForEach(upcomingSetNumbers, id: \.self) { number in
+                SetGridRow(
+                    setNumber: number,
+                    previousSet: previousSets[safe: number - 1],
+                    suggestion: nil,
+                    showSuggestion: false,
+                    isPR: false,
+                    weightText: "",
+                    repsText: live.targetReps.map(String.init) ?? "",
+                    rir: live.targetRIR ?? draft.rir,
+                    unit: unit,
+                    accent: accent,
+                    isPreview: true,
+                    weightFocused: false,
+                    repsFocused: false,
+                    onPreviousTap: {},
+                    onWeightTap: {},
+                    onRepsTap: {}
+                )
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(accent.opacity(0.05))
+                )
+                .opacity(0.4)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
         .padding(16)
         .opaqueCard()
-        .overlay(alignment: .leading) {
-            if live.supersetGroupID != nil {
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(accent)
-                    .frame(width: 3)
-                    .padding(.vertical, 6)
-            }
-        }
         .onAppear {
             controller.ensureDraft(for: exercise.id, unit: unit, previousSets: previousSets)
         }
@@ -1543,6 +1656,8 @@ private struct SetGridRow: View {
     var onPreviousTap: () -> Void
     var onWeightTap: () -> Void
     var onRepsTap: () -> Void
+    /// The set being entered right now: drawn bright so it stands out from the planned ones below.
+    var isCurrent = false
     @Environment(AppTheme.self) private var theme
 
     var body: some View {
@@ -1550,9 +1665,9 @@ private struct SetGridRow: View {
             ZStack(alignment: .topTrailing) {
                 Text("\(setNumber)")
                     .font(.body.weight(.bold).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isCurrent ? Color.white : Color.secondary)
                     .frame(width: 32, height: 32)
-                    .background(theme.mutedFill)
+                    .background(isCurrent ? accent : theme.mutedFill)
                     .clipShape(Circle())
                 if isPR {
                     Text("PR")
@@ -1673,5 +1788,45 @@ private struct SetGridRow: View {
 private extension Array {
     subscript(safe index: Int) -> Element? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+private struct ExerciseBlock: Identifiable {
+    let id: UUID
+    let groupID: UUID?
+    var exercises: [DraftExercise]
+}
+
+/// Frames exercises that are done back to back: one labelled container around their cards.
+private struct SupersetBlock<Content: View>: View {
+    let accent: Color
+    let names: [String]
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.caption.weight(.bold))
+                Text("SUPERSET")
+                    .font(.caption.weight(.bold))
+                Text("· alternate sets, no rest between")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(accent)
+            .padding(.horizontal, 6)
+            content
+        }
+        .padding(8)
+        .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.cardCorner + 6, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.cardCorner + 6, style: .continuous)
+                .strokeBorder(accent.opacity(0.45), lineWidth: 1.5)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Superset: " + names.joined(separator: " and "))
     }
 }

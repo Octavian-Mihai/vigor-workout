@@ -152,8 +152,25 @@ final class ActiveSessionStore: ObservableObject {
     func start(program: Program?, programDay: ProgramDay?) {
         if guardExisting() { return }
         let rest = UserDefaults.standard.object(forKey: "defaultRestSeconds") as? Int ?? 90
-        controller = SessionController(program: program, programDay: programDay, defaultRest: rest)
+        controller = SessionController(
+            program: program,
+            programDay: programDay,
+            defaultRest: rest,
+            week: programDay == nil ? nil : currentWeek(for: program)
+        )
         isPresented = true
+    }
+
+    /// The week of the program's training block, starting a fresh block once the last week is done.
+    private func currentWeek(for program: Program?) -> PeriodizationWeek? {
+        guard let program, program.plan != nil, let context = program.modelContext else { return nil }
+        let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
+        guard var week = PeriodizationResolver.currentWeek(program: program, sessions: sessions) else { return nil }
+        if week.isBlockComplete {
+            program.blockStartDate = Date()
+            week = PeriodizationResolver.currentWeek(program: program, sessions: sessions) ?? week
+        }
+        return week
     }
 
     func start(from session: WorkoutSession) {
