@@ -14,6 +14,10 @@ struct DraftExercise: Identifiable, Codable, Equatable {
     var restSeconds: Int?
     var supersetGroupID: UUID?
     var logged: [DraftSet]
+    /// This week's RIR target from the program's periodization plan, if it has one.
+    var targetRIR: Int?
+    /// Links back to the program exercise so the plan can find it after a template rewrite.
+    var slotID: UUID?
 
     init(
         id: UUID = UUID(),
@@ -25,7 +29,9 @@ struct DraftExercise: Identifiable, Codable, Equatable {
         targetReps: Int? = nil,
         restSeconds: Int? = nil,
         supersetGroupID: UUID? = nil,
-        logged: [DraftSet] = []
+        logged: [DraftSet] = [],
+        targetRIR: Int? = nil,
+        slotID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -37,6 +43,8 @@ struct DraftExercise: Identifiable, Codable, Equatable {
         self.restSeconds = restSeconds
         self.supersetGroupID = supersetGroupID
         self.logged = logged
+        self.targetRIR = targetRIR
+        self.slotID = slotID
     }
 }
 
@@ -128,6 +136,8 @@ final class SessionController: ObservableObject {
     let programDay: ProgramDay?
     let isEmpty: Bool
     let originalNames: [String]
+    /// Which week of the program's training block this session belongs to, when it has a plan.
+    var periodWeek: PeriodizationWeek?
 
     var pastSessions: [WorkoutSession] = []
     private let restTimer: RestTimerService
@@ -137,10 +147,12 @@ final class SessionController: ObservableObject {
         program: Program?,
         programDay: ProgramDay?,
         defaultRest: Int = 90,
-        restTimer: RestTimerService? = nil
+        restTimer: RestTimerService? = nil,
+        week: PeriodizationWeek? = nil
     ) {
         self.program = program
         self.programDay = programDay
+        self.periodWeek = week
         self.isEmpty = programDay == nil
         self.restTimer = restTimer ?? RestTimerService.shared
         self.restDuration = defaultRest
@@ -150,16 +162,21 @@ final class SessionController: ObservableObject {
         if let day = programDay {
             let ordered = day.orderedExercises
             self.originalNames = ordered.map(\.name)
-            let list = ordered.map { item in
-                DraftExercise(
+            let list = ordered.map { item -> DraftExercise in
+                // This week's periodized target wins over the day's own week-1 numbers.
+                let planned = week.flatMap { w in program.flatMap { PeriodizationResolver.target(for: item, program: $0, week: w) } }
+                let reps = planned?.reps ?? item.targetReps
+                return DraftExercise(
                     name: item.name,
                     primaryMuscles: item.primaryMuscles,
                     secondaryMuscles: item.secondaryMuscles,
                     equipment: item.equipment,
-                    targetSets: item.targetSets,
-                    targetReps: item.targetReps > 0 ? item.targetReps : nil,
+                    targetSets: planned?.sets ?? item.targetSets,
+                    targetReps: reps > 0 ? reps : nil,
                     restSeconds: item.restSeconds,
-                    supersetGroupID: item.supersetGroupID
+                    supersetGroupID: item.supersetGroupID,
+                    targetRIR: planned?.rir,
+                    slotID: item.slotID
                 )
             }
             self.exercises = list
@@ -719,7 +736,7 @@ struct LiveSessionView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             sessionKeyboard
         }
-        .compactNavigationTitle(controller.programDay?.name ?? "Empty workout")
+        .compactNavigationTitle(sessionTitle)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Close") { onMinimize() }
@@ -854,6 +871,12 @@ struct LiveSessionView: View {
         .onChange(of: controller.watchFinishRequest) { _, _ in
             if controller.loggedSetCount > 0, finishedSession == nil { finish() }
         }
+    }
+
+    private var sessionTitle: String {
+        guard let name = controller.programDay?.name else { return "Empty workout" }
+        guard let week = controller.periodWeek else { return name }
+        return "\(name) · \(week.label)"
     }
 
     @ViewBuilder
@@ -1066,6 +1089,7 @@ struct LiveSessionView: View {
                 equipment: exercise.equipment,
                 supersetGroupID: exercise.supersetGroupID
             )
+            item.slotID = exercise.slotID
             item.restSeconds = exercise.restSeconds
             item.day = day
             modelContext.insert(item)
@@ -1245,7 +1269,7 @@ struct SessionExerciseCard: View {
                                 Spacer(minLength: 0)
                             }
                             if live.targetSets > 0 {
-                                Text("\(live.logged.count) out of \(live.targetSets) sets done")
+                                Text("\(live.logged.count) out of \(live.targetSets) sets done" + (live.targetRIR.map { " · aim RIR \($0)" } ?? ""))
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)

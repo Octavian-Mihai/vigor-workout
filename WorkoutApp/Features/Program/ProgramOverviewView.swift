@@ -19,6 +19,7 @@ struct ProgramOverviewView: View {
                     header
                     totals
                     dayList
+                    blockPlan
                     caption
                     insights
                     muscleBreakdown
@@ -34,6 +35,36 @@ struct ProgramOverviewView: View {
                         .fontWeight(.semibold)
                 }
             }
+        }
+    }
+
+    /// Week-by-week shape of a generated block, shown for the first exercise of the first day.
+    @ViewBuilder
+    private var blockPlan: some View {
+        if let plan = program.plan,
+           let sample = program.orderedDays.first?.orderedExercises.first(where: { $0.slotID != nil }) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Training block")
+                    .font(.headline)
+                Text("\(plan.weeks) weeks · \(sample.name)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                ForEach(1...plan.weeks, id: \.self) { week in
+                    if let slot = sample.slotID, let t = plan.target(slot: slot, week: week) {
+                        HStack {
+                            Text(plan.isDeload(week: week) ? "Deload" : "Week \(week)")
+                            Spacer()
+                            Text("\(t.sets) × \(t.reps) · RIR \(t.rir)")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        .font(.subheadline)
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
         }
     }
 
