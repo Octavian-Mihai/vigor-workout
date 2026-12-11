@@ -4,9 +4,9 @@ import Foundation
 /// A commercial gym is treated as having all of it.
 enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
     // Free weights
-    case barbell, dumbbells, trapBar
+    case barbell, dumbbells, trapBar, kettlebell
     // Racks, benches and bars
-    case rack, bench, pullUpBar, backExtension
+    case rack, bench, pullUpBar, backExtension, dipBars, abWheel, gluteHam
     // Cables
     case cable
     // Machines
@@ -20,6 +20,10 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         case .barbell: return "Barbell and plates"
         case .dumbbells: return "Dumbbells"
         case .trapBar: return "Trap (hex) bar"
+        case .kettlebell: return "Kettlebell"
+        case .dipBars: return "Dip bars / parallel bars"
+        case .abWheel: return "Ab wheel"
+        case .gluteHam: return "Glute-ham developer"
         case .rack: return "Squat / power rack"
         case .bench: return "Adjustable bench"
         case .pullUpBar: return "Pull-up bar"
@@ -51,8 +55,8 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
 
     var group: Group {
         switch self {
-        case .barbell, .dumbbells, .trapBar: return .freeWeights
-        case .rack, .bench, .pullUpBar, .backExtension: return .racksAndBenches
+        case .barbell, .dumbbells, .trapBar, .kettlebell: return .freeWeights
+        case .rack, .bench, .pullUpBar, .backExtension, .dipBars, .abWheel, .gluteHam: return .racksAndBenches
         case .cable: return .cables
         default: return .machines
         }
@@ -143,5 +147,12 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         "cable-crunch": [.cable],
         "hanging-leg-raise": [.pullUpBar],
         "ab-crunch-machine": [.absMachine],
+        "dips": [.dipBars],
+        "kettlebell-swing": [.kettlebell],
+        "landmine-row": [.barbell],
+        "ab-wheel": [.abWheel],
+        "glute-ham-raise": [.gluteHam],
+        "concentration-curl": [.dumbbells],
+        "front-raise": [.dumbbells],
     ]
 }

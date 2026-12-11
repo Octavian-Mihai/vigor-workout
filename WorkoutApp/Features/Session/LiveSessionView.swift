@@ -1432,15 +1432,19 @@ struct SessionExerciseCard: View {
                 onRepsTap: {
                     controller.ensureDraft(for: exercise.id, unit: unit, previousSets: previousSets)
                     controller.focusedField = .reps(exercise.id, setID: nil)
-                }
+                },
+                isCurrent: true
             )
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(accent.opacity(weightFocused || repsFocused ? 0.18 : 0.10))
+                    .fill(accent.opacity(weightFocused || repsFocused ? 0.30 : 0.20))
             )
-            .opacity(weightFocused || repsFocused ? 1 : 0.72)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(accent.opacity(weightFocused || repsFocused ? 0.9 : 0.55), lineWidth: 1.5)
+            )
 
             // The rest of the recommended sets, so the card shows the whole plan at a glance.
             ForEach(upcomingSetNumbers, id: \.self) { number in
@@ -1652,6 +1656,8 @@ private struct SetGridRow: View {
     var onPreviousTap: () -> Void
     var onWeightTap: () -> Void
     var onRepsTap: () -> Void
+    /// The set being entered right now: drawn bright so it stands out from the planned ones below.
+    var isCurrent = false
     @Environment(AppTheme.self) private var theme
 
     var body: some View {
@@ -1659,9 +1665,9 @@ private struct SetGridRow: View {
             ZStack(alignment: .topTrailing) {
                 Text("\(setNumber)")
                     .font(.body.weight(.bold).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isCurrent ? Color.white : Color.secondary)
                     .frame(width: 32, height: 32)
-                    .background(theme.mutedFill)
+                    .background(isCurrent ? accent : theme.mutedFill)
                     .clipShape(Circle())
                 if isPR {
                     Text("PR")

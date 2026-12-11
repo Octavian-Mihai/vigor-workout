@@ -116,40 +116,40 @@ enum ProgramGenerator {
             switch self {
             case .horizontalPush:
                 return ["barbell-bench-press", "incline-dumbbell-press", "machine-chest-press", "dumbbell-bench-press",
-                        "incline-barbell-bench-press", "machine-press", "smith-machine-bench-press", "push-up"]
+                        "incline-barbell-bench-press", "machine-press", "smith-machine-bench-press", "dips", "push-up"]
             case .verticalPush:
                 return ["overhead-press", "dumbbell-shoulder-press", "machine-shoulder-press", "landmine-press"]
             case .verticalPull:
                 return ["lat-pulldown", "pull-up", "close-grip-lat-pulldown", "wide-grip-lat-pulldown", "chin-up", "assisted-pull-up"]
             case .horizontalPull:
                 return ["seated-cable-row", "barbell-row", "chest-supported-dumbbell-row", "one-arm-dumbbell-row",
-                        "machine-row", "chest-supported-t-bar-row", "one-arm-cable-row", "inverted-row"]
+                        "machine-row", "chest-supported-t-bar-row", "one-arm-cable-row", "landmine-row", "inverted-row"]
             case .squat:
                 return ["back-squat", "leg-press", "hack-squat", "front-squat", "goblet-squat", "smith-machine-squat",
                         "belt-squat", "pendulum-squat", "box-squat"]
             case .hinge:
                 return ["romanian-deadlift", "barbell-hip-thrust", "deadlift", "trap-bar-deadlift", "good-morning",
-                        "back-extension", "sumo-deadlift", "single-leg-romanian-deadlift"]
+                        "back-extension", "glute-ham-raise", "sumo-deadlift", "single-leg-romanian-deadlift", "kettlebell-swing"]
             case .lunge:
                 return ["bulgarian-split-squat", "walking-lunge", "reverse-lunge", "step-up", "forward-lunge"]
             case .kneeFlexion:
-                return ["seated-leg-curl", "lying-leg-curl", "nordic-curl"]
+                return ["seated-leg-curl", "lying-leg-curl", "glute-ham-raise", "nordic-curl"]
             case .kneeExtension:
                 return ["leg-extension"]
             case .calves:
                 return ["calf-raise"]
             case .lateralDelt:
-                return ["lateral-raise", "cable-lateral-raise"]
+                return ["lateral-raise", "cable-lateral-raise", "front-raise"]
             case .rearDelt:
                 return ["reverse-pec-deck", "rear-delt-fly", "cable-rear-delt-fly", "face-pull"]
             case .biceps:
-                return ["dumbbell-curl", "cable-curl", "barbell-curl", "hammer-curl", "incline-dumbbell-curl", "preacher-curl"]
+                return ["dumbbell-curl", "cable-curl", "barbell-curl", "hammer-curl", "incline-dumbbell-curl", "preacher-curl", "concentration-curl"]
             case .triceps:
                 return ["tricep-pushdown", "overhead-cable-triceps-extension", "skull-crusher"]
             case .chestIsolation:
                 return ["cable-fly", "pec-deck", "dumbbell-fly"]
             case .core:
-                return ["cable-crunch", "hanging-leg-raise", "ab-crunch-machine", "plank"]
+                return ["cable-crunch", "hanging-leg-raise", "ab-crunch-machine", "ab-wheel", "plank"]
             }
         }
     }
