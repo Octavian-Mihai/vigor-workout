@@ -460,10 +460,15 @@ final class SessionController: ObservableObject {
                 draft.weightText = unit.formatNumber(last.weightKg)
                 draft.repsText = "\(last.reps)"
                 draft.rir = last.rir
-            } else if let last = previousSets.last {
-                draft.weightText = unit.formatNumber(last.weight)
-                draft.repsText = "\(last.reps)"
-                draft.rir = last.rir
+            } else {
+                if let last = previousSets.last {
+                    draft.weightText = unit.formatNumber(last.weight)
+                    draft.repsText = "\(last.reps)"
+                    draft.rir = last.rir
+                }
+                // The recommendation wins for reps and RIR; weight still comes from last time.
+                if let target = exercise.targetReps, target > 0 { draft.repsText = "\(target)" }
+                if let rir = exercise.targetRIR { draft.rir = rir }
             }
             draft.didSeed = true
         }
@@ -1163,6 +1168,12 @@ struct SessionExerciseCard: View {
         live.logged.count + 1
     }
 
+    /// Set numbers after the one being entered, up to the recommended count.
+    private var upcomingSetNumbers: [Int] {
+        guard live.targetSets > nextSetNumber else { return [] }
+        return Array((nextSetNumber + 1)...live.targetSets)
+    }
+
     private var fatigueHint: String? {
         guard showStressAnalysis else { return nil }
         return StressCalculator.sessionFatigueHint(
@@ -1176,8 +1187,9 @@ struct SessionExerciseCard: View {
     }
 
     /// "5 sets of 7 reps · RIR 3"
-    private func targetSummary(sets: Int, reps: Int, rir: Int?) -> String {
-        var text = "\(sets) \(sets == 1 ? "set" : "sets") of \(reps) \(reps == 1 ? "rep" : "reps")"
+    private func targetSummary(sets: Int, reps: Int?, rir: Int?) -> String {
+        var text = "\(sets) \(sets == 1 ? "set" : "sets")"
+        if let reps { text += " of \(reps) \(reps == 1 ? "rep" : "reps")" }
         if let rir { text += " · RIR \(rir)" }
         return text
     }
@@ -1186,18 +1198,28 @@ struct SessionExerciseCard: View {
     /// otherwise the day's own sets x reps.
     @ViewBuilder
     private var targetBanner: some View {
-        if live.targetSets > 0, let reps = live.targetReps {
-            HStack(spacing: 8) {
+        if live.targetSets > 0 {
+            HStack(alignment: .center, spacing: 8) {
                 Image(systemName: "target")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(accent)
-                Text(targetSummary(sets: live.targetSets, reps: reps, rir: live.targetRIR))
-                    .font(.subheadline.weight(.bold))
-                    .monospacedDigit()
-                Spacer(minLength: 0)
-                if let rir = live.targetRIR {
-                    RIRDot(rir: rir, size: 14)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Recommended")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(targetSummary(sets: live.targetSets, reps: live.targetReps, rir: live.targetRIR))
+                        .font(.subheadline.weight(.bold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
+                Spacer(minLength: 4)
+                Text("\(live.logged.count) out of \(live.targetSets) sets done")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 96, alignment: .trailing)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -1205,7 +1227,6 @@ struct SessionExerciseCard: View {
             .accessibilityElement(children: .combine)
         }
     }
-
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -1315,14 +1336,6 @@ struct SessionExerciseCard: View {
                             } else {
                                 Spacer(minLength: 0)
                             }
-                            if live.targetSets > 0 {
-                                Text("\(live.logged.count) out of \(live.targetSets) sets done")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                    .multilineTextAlignment(.trailing)
-                            }
                         }
                     }
                 }
@@ -1428,6 +1441,37 @@ struct SessionExerciseCard: View {
                     .fill(accent.opacity(weightFocused || repsFocused ? 0.18 : 0.10))
             )
             .opacity(weightFocused || repsFocused ? 1 : 0.72)
+
+            // The rest of the recommended sets, so the card shows the whole plan at a glance.
+            ForEach(upcomingSetNumbers, id: \.self) { number in
+                SetGridRow(
+                    setNumber: number,
+                    previousSet: previousSets[safe: number - 1],
+                    suggestion: nil,
+                    showSuggestion: false,
+                    isPR: false,
+                    weightText: "",
+                    repsText: live.targetReps.map(String.init) ?? "",
+                    rir: live.targetRIR ?? draft.rir,
+                    unit: unit,
+                    accent: accent,
+                    isPreview: true,
+                    weightFocused: false,
+                    repsFocused: false,
+                    onPreviousTap: {},
+                    onWeightTap: {},
+                    onRepsTap: {}
+                )
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(accent.opacity(0.05))
+                )
+                .opacity(0.4)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
         .padding(16)
         .opaqueCard()

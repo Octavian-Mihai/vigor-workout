@@ -97,3 +97,36 @@ struct PeriodizationTests {
         #expect(PeriodizationResolver.currentWeek(program: program, sessions: []) == nil)
     }
 }
+
+@Suite("Session draft seeding")
+struct SessionDraftSeedingTests {
+    @Test("a new set starts from the recommended reps and RIR, weight from last time")
+    @MainActor
+    func seedsFromTarget() {
+        let controller = SessionController(program: nil, programDay: nil)
+        let exercise = DraftExercise(
+            name: "Back Squat", primaryMuscles: [], secondaryMuscles: [],
+            targetSets: 3, targetReps: 4, targetRIR: 4
+        )
+        controller.exercises = [exercise]
+        let previous = SetLog(exerciseName: "Back Squat", primaryMuscles: [], secondaryMuscles: [], weight: 100, reps: 8, rir: 3)
+
+        controller.ensureDraft(for: exercise.id, unit: .kg, previousSets: [previous])
+        let draft = controller.drafts[exercise.id]
+        #expect(draft?.repsText == "4")
+        #expect(draft?.rir == 4)
+        #expect(draft?.weightText == WeightUnit.kg.formatNumber(100))
+    }
+
+    @Test("without a recommendation the previous session still seeds reps")
+    @MainActor
+    func fallsBackToPrevious() {
+        let controller = SessionController(program: nil, programDay: nil)
+        let exercise = DraftExercise(name: "Curl", primaryMuscles: [], secondaryMuscles: [])
+        controller.exercises = [exercise]
+        let previous = SetLog(exerciseName: "Curl", primaryMuscles: [], secondaryMuscles: [], weight: 20, reps: 10, rir: 2)
+        controller.ensureDraft(for: exercise.id, unit: .kg, previousSets: [previous])
+        #expect(controller.drafts[exercise.id]?.repsText == "10")
+        #expect(controller.drafts[exercise.id]?.rir == 2)
+    }
+}
