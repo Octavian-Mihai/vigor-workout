@@ -137,7 +137,7 @@ enum ProgramTemplateService {
         return program
     }
 
-    private static func uniqueProgramName(_ base: String, existing: [Program]) -> String {
+    static func uniqueProgramName(_ base: String, existing: [Program]) -> String {
         let names = Set(existing.map(\.name))
         if !names.contains(base) { return base }
         var index = 2
