@@ -110,7 +110,7 @@ enum ProgramGenerator {
     enum Pool {
         case horizontalPush, verticalPush, verticalPull, horizontalPull
         case squat, hinge, lunge, kneeFlexion, kneeExtension, calves
-        case lateralDelt, rearDelt, biceps, triceps, chestIsolation, core
+        case lateralDelt, rearDelt, biceps, triceps, chestIsolation, core, hips
 
         var ids: [String] {
             switch self {
@@ -148,6 +148,8 @@ enum ProgramGenerator {
                 return ["tricep-pushdown", "overhead-cable-triceps-extension", "skull-crusher"]
             case .chestIsolation:
                 return ["cable-fly", "pec-deck", "dumbbell-fly"]
+            case .hips:
+                return ["machine-hip-abduction", "machine-hip-adduction"]
             case .core:
                 return ["cable-crunch", "hanging-leg-raise", "ab-crunch-machine", "ab-wheel", "plank"]
             }
@@ -283,7 +285,7 @@ enum ProgramGenerator {
         case .lower:
             return odd
                 ? [c(.hinge, .hamstrings), c(.squat, .quadriceps), i(.kneeExtension, .quadriceps), i(.kneeFlexion, .hamstrings),
-                   i(.calves, .calves), i(.core, .coreAndAbs)]
+                   i(.calves, .calves), i(.hips, .abductors), i(.core, .coreAndAbs)]
                 : [c(.squat, .quadriceps), c(.hinge, .hamstrings), c(.lunge, .quadriceps), i(.kneeFlexion, .hamstrings),
                    i(.calves, .calves), i(.core, .coreAndAbs)]
         case .push:
@@ -294,7 +296,7 @@ enum ProgramGenerator {
                     i(.rearDelt, .posteriorDelts), i(.biceps, .biceps), i(.biceps, .biceps)]
         case .legs:
             return [c(.squat, .quadriceps), c(.hinge, .hamstrings), c(.lunge, .quadriceps),
-                    i(.kneeFlexion, .hamstrings), i(.kneeExtension, .quadriceps), i(.calves, .calves)]
+                    i(.kneeFlexion, .hamstrings), i(.kneeExtension, .quadriceps), i(.calves, .calves), i(.hips, .adductors)]
         case .chestBack:
             return odd
                 ? [c(.horizontalPull, .lats), c(.horizontalPush, .chest), c(.verticalPull, .lats), c(.horizontalPush, .chest),

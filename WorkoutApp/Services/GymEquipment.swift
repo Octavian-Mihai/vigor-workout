@@ -11,7 +11,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
     case cable
     // Machines
     case smith, latPulldown, rowMachine, legPress, hackSquat, legExtension, legCurl, calfMachine
-    case chestPress, shoulderPress, pecDeck, assistedPullUp, absMachine, hipThrustMachine, armMachine
+    case chestPress, shoulderPress, pecDeck, assistedPullUp, absMachine, hipThrustMachine, armMachine, abductorMachine
 
     var id: String { rawValue }
 
@@ -22,6 +22,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         case .trapBar: return "Trap (hex) bar"
         case .kettlebell: return "Kettlebell"
         case .landmine: return "Landmine attachment"
+        case .abductorMachine: return "Abductor / adductor machine"
         case .reverseHyper: return "Reverse hyper"
         case .hipThrustMachine: return "Hip thrust machine"
         case .armMachine: return "Arm machine (preacher curl / triceps)"
@@ -156,6 +157,8 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
         "landmine-row": [.barbell, .landmine],
         "landmine-squat": [.barbell, .landmine],
         "hip-thrust": [.hipThrustMachine],
+        "machine-hip-abduction": [.abductorMachine],
+        "machine-hip-adduction": [.abductorMachine],
         "reverse-hyper": [.reverseHyper],
         "preacher-curl-machine": [.armMachine],
         "ab-wheel": [.abWheel],
