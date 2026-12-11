@@ -8,6 +8,7 @@ struct ProgramGeneratorWizardView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppTheme.self) private var theme
     @Query(sort: \Program.createdAt) private var programs: [Program]
 
     @State private var inputs = GeneratorInputs()
@@ -16,10 +17,11 @@ struct ProgramGeneratorWizardView: View {
     @State private var generated: GeneratedProgram?
     @State private var completedChecks = 0
 
-    @AppStorage("generatorEquipment") private var savedEquipment = ""
+    @AppStorage("generatorGymType") private var savedGymType = GymType.commercial.rawValue
+    @AppStorage("generatorHomeGear") private var savedHomeGear = ""
 
     enum WizardStep: Int, CaseIterable {
-        case goal, days, split, time, equipment, experience, focus, advancedGate, advanced, name, generate
+        case goal, days, split, time, gymType, homeGear, experience, focus, advancedGate, advanced, name, generate
 
         var title: String {
             switch self {
@@ -27,7 +29,8 @@ struct ProgramGeneratorWizardView: View {
             case .days: return "How many times per week would you like to train?"
             case .split: return "How do you prefer to structure your training?"
             case .time: return "How much time would you like to budget per session?"
-            case .equipment: return "Which equipment do you have?"
+            case .gymType: return "Where will you train?"
+            case .homeGear: return "Which equipment do you have?"
             case .experience: return "What is your lifting experience?"
             case .focus: return "Which muscles should get more or less focus?"
             case .advancedGate: return "Would you like to customize advanced options?"
@@ -44,7 +47,9 @@ struct ProgramGeneratorWizardView: View {
     ]
 
     private var visibleSteps: [WizardStep] {
-        WizardStep.allCases.filter { wantsAdvanced || $0 != .advanced }
+        WizardStep.allCases.filter {
+            ($0 != .advanced || wantsAdvanced) && ($0 != .homeGear || inputs.gymType == .home)
+        }
     }
 
     private var progress: Double {
@@ -82,6 +87,7 @@ struct ProgramGeneratorWizardView: View {
                     .padding()
                 }
             }
+            .background(theme.groupedBackground.ignoresSafeArea())
             .navigationTitle("Create Program")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -95,6 +101,8 @@ struct ProgramGeneratorWizardView: View {
             }
             .onAppear(perform: restoreEquipment)
         }
+        .tint(theme.accent)
+        .preferredColorScheme(theme.resolvedColorScheme)
         .interactiveDismissDisabled(step != .goal)
     }
 
@@ -119,8 +127,19 @@ struct ProgramGeneratorWizardView: View {
                     inputs.minutesPerSession = minutes
                 }
             }
-        case .equipment:
-            equipmentList
+        case .gymType:
+            OptionCard(
+                title: "Commercial gym",
+                subtitle: "We'll assume you have access to all the equipment you need.",
+                selected: inputs.gymType == .commercial
+            ) { inputs.gymType = .commercial }
+            OptionCard(
+                title: "Home gym",
+                subtitle: "You tell us what equipment you have, and we only pick exercises you can do.",
+                selected: inputs.gymType == .home
+            ) { inputs.gymType = .home }
+        case .homeGear:
+            homeGearList
         case .experience:
             ForEach(GeneratorExperience.allCases) { level in
                 OptionCard(title: level.title, subtitle: level.blurb, selected: inputs.experience == level) { inputs.experience = level }
@@ -166,17 +185,32 @@ struct ProgramGeneratorWizardView: View {
         .padding(.top, 40)
     }
 
-    private static let equipmentChoices: [ExerciseEquipment] = [.barbell, .dumbbell, .machine, .kettlebell, .bodyweight]
-
-    private var equipmentList: some View {
-        VStack(spacing: 8) {
-            ForEach(Self.equipmentChoices) { item in
-                let isOn = inputs.equipment.contains(item)
-                OptionCard(title: item.displayTitle, subtitle: nil, selected: isOn, multi: true) {
-                    if isOn { inputs.equipment.remove(item) } else { inputs.equipment.insert(item) }
+    private var homeGearList: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Exercises that need gear you don't have are left out.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("Select all") { inputs.homeGear = Set(GymEquipment.allCases) }
+                Button("Clear") { inputs.homeGear = [] }
+                Spacer()
+                Text("\(inputs.homeGear.count) of \(GymEquipment.allCases.count) selected")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .font(.subheadline.weight(.semibold))
+            ForEach(GymEquipment.Group.allCases) { group in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(group.rawValue).font(.headline)
+                    ForEach(GymEquipment.items(in: group)) { item in
+                        let isOn = inputs.homeGear.contains(item)
+                        OptionCard(title: item.title, subtitle: nil, selected: isOn, multi: true) {
+                            if isOn { inputs.homeGear.remove(item) } else { inputs.homeGear.insert(item) }
+                        }
+                    }
                 }
             }
-            if inputs.equipment.isEmpty {
+            if inputs.homeGear.isEmpty {
                 Text("Pick at least one.").font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -209,7 +243,7 @@ struct ProgramGeneratorWizardView: View {
         } label: {
             Image(systemName: icon)
                 .frame(width: 44, height: 44)
-                .background(current == value ? Color.accentColor : Color.secondary.opacity(0.2), in: Circle())
+                .background(current == value ? theme.accent : theme.mutedFill, in: Circle())
                 .foregroundStyle(current == value ? Color.white : Color.primary)
         }
         .buttonStyle(.plain)
@@ -217,59 +251,96 @@ struct ProgramGeneratorWizardView: View {
         .accessibilityAddTraits(current == value ? .isSelected : [])
     }
 
+    private var workingWeeks: Int { ProgramGenerator.workingWeeks(inputs) }
+
     private var advancedForm: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Stepper(
-                value: Binding(get: { inputs.setsPerExercise ?? 3 }, set: { inputs.setsPerExercise = $0 }),
-                in: 2...6
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Everything here has a recommended default. Change only what you care about.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            AdvancedSection(
+                title: "Sets per exercise",
+                detail: "How many hard sets you do on each exercise. More sets per exercise means fewer exercises fit in your session."
             ) {
-                VStack(alignment: .leading) {
-                    Text("Sets per exercise")
+                Stepper(
+                    value: Binding(get: { inputs.setsPerExercise ?? 3 }, set: { inputs.setsPerExercise = $0 }),
+                    in: 2...6
+                ) {
                     Text(inputs.setsPerExercise.map { "\($0) sets" } ?? "Recommended (about 3)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.body.weight(.semibold))
+                }
+                if inputs.setsPerExercise != nil {
+                    Button("Use recommended") { inputs.setsPerExercise = nil }.font(.footnote)
                 }
             }
-            if inputs.setsPerExercise != nil {
-                Button("Use recommended sets") { inputs.setsPerExercise = nil }.font(.footnote)
-            }
 
-            VStack(alignment: .leading) {
+            AdvancedSection(
+                title: "Compound vs. isolation",
+                detail: "Compound lifts train several muscles at once (squat, bench press, rows). Isolation lifts train one (curls, lateral raises). Leaning compound saves time; leaning isolation adds targeted volume."
+            ) {
                 Text("\(Int((inputs.compoundShare * 100).rounded()))% compound | \(Int(((1 - inputs.compoundShare) * 100).rounded()))% isolation")
+                    .font(.body.weight(.semibold))
                 Slider(value: $inputs.compoundShare, in: 0.25...0.75, step: 0.05)
                     .accessibilityLabel("Compound versus isolation balance")
                 HStack {
                     Text("More isolation"); Spacer(); Text("More compound")
-                }.font(.caption).foregroundStyle(.secondary)
-            }
-
-            Picker("Rep ranges each week", selection: $inputs.repProgression) {
-                ForEach(RepProgression.allCases) { Text($0.title).tag($0) }
-            }
-            Text(inputs.repProgression.blurb).font(.caption).foregroundStyle(.secondary)
-
-            Picker("RIR targets each week", selection: $inputs.rirProgression) {
-                ForEach(RIRProgression.allCases) { Text($0.title).tag($0) }
-            }
-            Text(inputs.rirProgression.blurb).font(.caption).foregroundStyle(.secondary)
-
-            Toggle(isOn: $inputs.includeDeload) {
-                VStack(alignment: .leading) {
-                    Text("Deload week")
-                    Text("The block ends with a lighter week to recover.").font(.caption).foregroundStyle(.secondary)
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
-            Stepper(
-                value: Binding(get: { inputs.workingWeeks ?? ProgramGenerator.workingWeeks(inputs) }, set: { inputs.workingWeeks = $0 }),
-                in: 3...8
+            AdvancedSection(
+                title: "Rep targets across the block",
+                detail: "How your target reps change from week to week. Each example shows an 8-rep lift over your \(workingWeeks) training weeks."
             ) {
-                VStack(alignment: .leading) {
-                    Text("Training weeks before the deload")
-                    Text("\(inputs.workingWeeks ?? ProgramGenerator.workingWeeks(inputs)) weeks")
-                        .font(.caption).foregroundStyle(.secondary)
+                ForEach(RepProgression.allCases) { style in
+                    OptionCard(
+                        title: style == .auto ? "Recommended" : style.title,
+                        subtitle: style.blurb + "\n" + repExample(style),
+                        selected: inputs.repProgression == style
+                    ) { inputs.repProgression = style }
                 }
+            }
+
+            AdvancedSection(
+                title: "Effort across the block (RIR)",
+                detail: "RIR means reps in reserve: how many more reps you could have done. RIR 2 = stop with 2 left in the tank; RIR 0 = all-out. Each example shows a lift that starts at RIR 2."
+            ) {
+                ForEach(RIRProgression.allCases) { style in
+                    OptionCard(
+                        title: style == .auto ? "Recommended" : style.title,
+                        subtitle: style.blurb + "\n" + rirExample(style),
+                        selected: inputs.rirProgression == style
+                    ) { inputs.rirProgression = style }
+                }
+            }
+
+            AdvancedSection(
+                title: "Block length and deload",
+                detail: "A block is a run of training weeks. A deload is a lighter final week (about half the sets, far from failure) so you recover before the next block."
+            ) {
+                Stepper(
+                    value: Binding(get: { workingWeeks }, set: { inputs.workingWeeks = $0 }),
+                    in: 3...8
+                ) {
+                    Text("\(workingWeeks) training weeks").font(.body.weight(.semibold))
+                }
+                Toggle("Finish with a deload week", isOn: $inputs.includeDeload)
             }
         }
+    }
+
+    private func repExample(_ style: RepProgression) -> String {
+        let resolved = style == .auto ? ProgramGenerator.resolvedRepProgression(inputs) : style
+        let reps = (0..<workingWeeks).map { ProgramGenerator.reps(base: 8, week: $0, of: workingWeeks, style: resolved) }
+        let prefix = style == .auto ? "For your goal (\(resolved.title.lowercased())): " : "Reps: "
+        return prefix + reps.map(String.init).joined(separator: " → ")
+    }
+
+    private func rirExample(_ style: RIRProgression) -> String {
+        let values = (0..<workingWeeks).map { ProgramGenerator.rir(base: 2, week: $0, of: workingWeeks, style: style) }
+        return "RIR: " + values.map(String.init).joined(separator: " → ")
     }
 
     @ViewBuilder
@@ -315,7 +386,7 @@ struct ProgramGeneratorWizardView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                .opaqueCard()
             }
             weeksTable(generated)
             Text("You can edit any day after it's created.").font(.footnote).foregroundStyle(.secondary)
@@ -343,14 +414,14 @@ struct ProgramGeneratorWizardView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .opaqueCard()
     }
 
     // MARK: Actions
 
     private var canAdvance: Bool {
         switch step {
-        case .equipment: return !inputs.equipment.isEmpty
+        case .homeGear: return !inputs.homeGear.isEmpty
         case .name: return !inputs.name.trimmingCharacters(in: .whitespaces).isEmpty
         case .generate: return generated != nil
         default: return true
@@ -404,20 +475,38 @@ struct ProgramGeneratorWizardView: View {
     }
 
     private func restoreEquipment() {
-        let raws = savedEquipment.split(separator: ",").map(String.init)
-        let items = raws.compactMap { ExerciseEquipment(rawValue: $0) }
-        if !items.isEmpty { inputs.equipment = Set(items) }
-        else { inputs.equipment = Set(Self.equipmentChoices) }
+        inputs.gymType = GymType(rawValue: savedGymType) ?? .commercial
+        let items = savedHomeGear.split(separator: ",").compactMap { GymEquipment(rawValue: String($0)) }
+        if !items.isEmpty { inputs.homeGear = Set(items) }
     }
 
     private func persistEquipment() {
-        savedEquipment = inputs.equipment.map(\.rawValue).sorted().joined(separator: ",")
+        savedGymType = inputs.gymType.rawValue
+        savedHomeGear = inputs.homeGear.map(\.rawValue).sorted().joined(separator: ",")
     }
 }
 
 // MARK: - Option card
 
+private struct AdvancedSection<Content: View>: View {
+    let title: String
+    let detail: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline)
+            Text(detail).font(.footnote).foregroundStyle(.secondary)
+            content
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .opaqueCard()
+    }
+}
+
 private struct OptionCard: View {
+    @Environment(AppTheme.self) private var theme
     let title: String
     let subtitle: String?
     let selected: Bool
@@ -436,12 +525,12 @@ private struct OptionCard: View {
                 Spacer(minLength: 8)
                 Image(systemName: selected ? (multi ? "checkmark.square.fill" : "largecircle.fill.circle") : (multi ? "square" : "circle"))
                     .font(.title3)
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(selected ? theme.accent : Color.secondary)
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2))
+            .opaqueCard()
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous).strokeBorder(selected ? theme.accent : .clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -472,7 +561,10 @@ extension GeneratorSplit {
         switch self {
         case .auto: return "No preference"
         case .fullBody: return "Full body"
+        case .upperLower: return "Upper / Lower"
         case .upperLowerFull: return "Upper / Lower / Full body"
+        case .chestBackArmsLegs: return "Chest & Back / Shoulders & Arms / Legs"
+        case .bodyPart: return "Body-part split"
         case .pushPullLegs: return "Push / Pull / Legs"
         }
     }
@@ -480,6 +572,9 @@ extension GeneratorSplit {
         switch self {
         case .auto: return "We'll choose a recommended split for you."
         case .fullBody: return "Train your whole body each workout."
+        case .upperLower: return "Alternate upper-body and lower-body days."
+        case .chestBackArmsLegs: return "Chest and back together, shoulders with biceps and triceps (arms), and a legs day."
+        case .bodyPart: return "One area per day: chest, back, shoulders, arms, legs. Best at 5 days."
         case .upperLowerFull: return "Alternate upper, lower and full-body workouts."
         case .pushPullLegs: return "Train push, pull and legs on separate days."
         }

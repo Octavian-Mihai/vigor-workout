@@ -9,7 +9,16 @@ enum GeneratorGoal: String, CaseIterable, Identifiable {
 }
 
 enum GeneratorSplit: String, CaseIterable, Identifiable {
-    case auto, fullBody, upperLowerFull, pushPullLegs
+    case auto, fullBody, upperLower, upperLowerFull, pushPullLegs
+    /// Chest & Back, Shoulders & Arms, Legs.
+    case chestBackArmsLegs
+    /// Chest, Back, Shoulders, Arms, Legs: one area per day.
+    case bodyPart
+    var id: String { rawValue }
+}
+
+enum GymType: String, CaseIterable, Identifiable {
+    case commercial, home
     var id: String { rawValue }
 }
 
@@ -43,12 +52,17 @@ struct GeneratorInputs: Equatable {
     var split: GeneratorSplit = .auto
     /// Upper bound for one session.
     var minutesPerSession = 60
-    var equipment: Set<ExerciseEquipment> = Set(ExerciseEquipment.allCases)
+    var gymType: GymType = .commercial
+    /// Only used for a home gym; a commercial gym is assumed to have everything.
+    var homeGear: Set<GymEquipment> = GymEquipment.homeDefault
     var experience: GeneratorExperience = .beginner
     var priorities: [MuscleGroup: MusclePriority] = [:]
     var repProgression: RepProgression = .auto
     var rirProgression: RIRProgression = .auto
     var includeDeload = true
+    var availableGear: Set<GymEquipment> {
+        gymType == .commercial ? Set(GymEquipment.allCases) : homeGear
+    }
     /// Advanced. nil = recommended (about 3).
     var setsPerExercise: Int? = nil
     /// Advanced. 0.55 = 55% compound / 45% isolation. At or above 0.65 the plan leans on compounds;
@@ -114,7 +128,7 @@ enum ProgramGenerator {
                 return ["back-squat", "leg-press", "hack-squat", "front-squat", "goblet-squat", "smith-machine-squat",
                         "belt-squat", "pendulum-squat", "box-squat"]
             case .hinge:
-                return ["romanian-deadlift", "hip-thrust", "deadlift", "trap-bar-deadlift", "good-morning",
+                return ["romanian-deadlift", "barbell-hip-thrust", "deadlift", "trap-bar-deadlift", "good-morning",
                         "back-extension", "sumo-deadlift", "single-leg-romanian-deadlift"]
             case .lunge:
                 return ["bulgarian-split-squat", "walking-lunge", "reverse-lunge", "step-up", "forward-lunge"]
@@ -148,6 +162,8 @@ enum ProgramGenerator {
 
     enum DayKind: String {
         case fullBody = "Full Body", upper = "Upper", lower = "Lower", push = "Push", pull = "Pull", legs = "Legs"
+        case chestBack = "Chest & Back", shouldersArms = "Shoulders & Arms"
+        case chest = "Chest", back = "Back", shoulders = "Shoulders", arms = "Arms"
     }
 
     // MARK: Entry point
@@ -216,8 +232,16 @@ enum ProgramGenerator {
         switch split {
         case .fullBody:
             return Array(repeating: .fullBody, count: days)
+        case .upperLower:
+            return (0..<days).map { $0 % 2 == 0 ? .upper : .lower }
         case .upperLowerFull:
             let cycle: [DayKind] = [.upper, .lower, .fullBody]
+            return (0..<days).map { cycle[$0 % cycle.count] }
+        case .chestBackArmsLegs:
+            let cycle: [DayKind] = [.chestBack, .shouldersArms, .legs]
+            return (0..<days).map { cycle[$0 % cycle.count] }
+        case .bodyPart:
+            let cycle: [DayKind] = [.chest, .back, .shoulders, .arms, .legs]
             return (0..<days).map { cycle[$0 % cycle.count] }
         case .pushPullLegs:
             let cycle: [DayKind] = [.push, .pull, .legs]
@@ -271,6 +295,31 @@ enum ProgramGenerator {
         case .legs:
             return [c(.squat, .quadriceps), c(.hinge, .hamstrings), c(.lunge, .quadriceps),
                     i(.kneeFlexion, .hamstrings), i(.kneeExtension, .quadriceps), i(.calves, .calves)]
+        case .chestBack:
+            return odd
+                ? [c(.horizontalPull, .lats), c(.horizontalPush, .chest), c(.verticalPull, .lats), c(.horizontalPush, .chest),
+                   i(.chestIsolation, .chest), i(.rearDelt, .posteriorDelts)]
+                : [c(.horizontalPush, .chest), c(.horizontalPull, .lats), c(.horizontalPush, .chest), c(.verticalPull, .lats),
+                   i(.chestIsolation, .chest), i(.rearDelt, .posteriorDelts)]
+        case .shouldersArms:
+            return odd
+                ? [c(.verticalPush, .anteriorDelts), i(.triceps, .triceps), i(.biceps, .biceps), i(.lateralDelt, .lateralDelts),
+                   i(.triceps, .triceps), i(.biceps, .biceps), i(.rearDelt, .posteriorDelts)]
+                : [c(.verticalPush, .anteriorDelts), i(.lateralDelt, .lateralDelts), i(.biceps, .biceps), i(.triceps, .triceps),
+                   i(.rearDelt, .posteriorDelts), i(.biceps, .biceps), i(.triceps, .triceps)]
+        case .chest:
+            return [c(.horizontalPush, .chest), c(.horizontalPush, .chest), c(.horizontalPush, .chest),
+                    i(.chestIsolation, .chest), i(.chestIsolation, .chest), i(.triceps, .triceps)]
+        case .back:
+            return [c(.verticalPull, .lats), c(.horizontalPull, .lats), c(.horizontalPull, .lats), c(.verticalPull, .lats),
+                    i(.rearDelt, .posteriorDelts), i(.biceps, .biceps)]
+        case .shoulders:
+            return [c(.verticalPush, .anteriorDelts), c(.verticalPush, .anteriorDelts),
+                    i(.lateralDelt, .lateralDelts), i(.lateralDelt, .lateralDelts),
+                    i(.rearDelt, .posteriorDelts), i(.rearDelt, .posteriorDelts)]
+        case .arms:
+            return [i(.biceps, .biceps), i(.triceps, .triceps), i(.biceps, .biceps), i(.triceps, .triceps),
+                    i(.biceps, .biceps), i(.triceps, .triceps)]
         }
     }
 
@@ -285,7 +334,9 @@ enum ProgramGenerator {
         usedToday: Set<String>
     ) -> CatalogExercise? {
         let candidates = pool.ids.enumerated().compactMap { offset, id -> (Int, Int, CatalogExercise)? in
-            guard let ex = byID[id], inputs.equipment.contains(ex.equipment), !usedToday.contains(id) else { return nil }
+            guard let ex = byID[id],
+                  GymEquipment.requirements(forExerciseID: id).isSubset(of: inputs.availableGear),
+                  !usedToday.contains(id) else { return nil }
             return (usage[id, default: 0], offset, ex)
         }
         return candidates.min { ($0.0, $0.1) < ($1.0, $1.1) }?.2

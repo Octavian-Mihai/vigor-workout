@@ -10,14 +10,14 @@ struct ProgramGeneratorTests {
         minutes: Int = 60,
         goal: GeneratorGoal = .both,
         experience: GeneratorExperience = .intermediate,
-        equipment: Set<ExerciseEquipment> = Set(ExerciseEquipment.allCases)
+        gear: Set<GymEquipment>? = nil
     ) -> GeneratorInputs {
         var i = GeneratorInputs()
         i.daysPerWeek = days
         i.minutesPerSession = minutes
         i.goal = goal
         i.experience = experience
-        i.equipment = equipment
+        if let gear { i.gymType = .home; i.homeGear = gear }
         return i
     }
 
@@ -53,12 +53,44 @@ struct ProgramGeneratorTests {
         #expect(setsLong > setsShort)
     }
 
-    @Test("only exercises that match the available equipment are picked")
-    func equipmentFilter() {
-        let g = ProgramGenerator.generate(inputs(days: 4, equipment: [.dumbbell, .bodyweight]))
+    @Test("a home gym only gets exercises its gear can do; a commercial gym gets the full pool")
+    func gearFilter() {
+        let gear: Set<GymEquipment> = [.dumbbells, .bench]
+        let g = ProgramGenerator.generate(inputs(days: 4, gear: gear))
         let all = g.days.flatMap(\.exercises)
         #expect(!all.isEmpty)
-        #expect(all.allSatisfy { [.dumbbell, .bodyweight].contains($0.catalog.equipment) })
+        #expect(all.allSatisfy { GymEquipment.requirements(forExerciseID: $0.catalog.id).isSubset(of: gear) })
+
+        let commercial = ProgramGenerator.generate(inputs(days: 4)).days.flatMap(\.exercises)
+        #expect(commercial.contains { !GymEquipment.requirements(forExerciseID: $0.catalog.id).isSubset(of: gear) })
+    }
+
+    @Test("every split and day count builds usable, duplicate-free days")
+    func allSplits() {
+        for split in GeneratorSplit.allCases {
+            for days in 2...6 {
+                var i = inputs(days: days, minutes: 90)
+                i.split = split
+                let g = ProgramGenerator.generate(i)
+                #expect(g.days.count == days)
+                for day in g.days {
+                    #expect(day.exercises.count >= 2, "\(split) \(days) \(day.name)")
+                    let ids = day.exercises.map(\.catalog.id)
+                    #expect(Set(ids).count == ids.count)
+                }
+            }
+        }
+    }
+
+    @Test("body-part splits group the muscles the way they are named")
+    func bodyPartGrouping() {
+        #expect(ProgramGenerator.dayKinds(split: .chestBackArmsLegs, days: 3) == [.chestBack, .shouldersArms, .legs])
+        #expect(ProgramGenerator.dayKinds(split: .bodyPart, days: 5) == [.chest, .back, .shoulders, .arms, .legs])
+        var i = inputs(days: 3, minutes: 90)
+        i.split = .chestBackArmsLegs
+        let g = ProgramGenerator.generate(i)
+        let arms = g.days[1].exercises.map(\.muscle)
+        #expect(arms.contains(.biceps) && arms.contains(.triceps) && arms.contains(.lateralDelts))
     }
 
     @Test("an exercise is not repeated within a day")
