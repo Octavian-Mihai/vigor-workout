@@ -203,3 +203,14 @@ struct ProgramGeneratorTests {
         #expect(week.number == 1)
     }
 }
+
+@Suite("Compound share recommendation")
+struct CompoundShareTests {
+    @Test("recommended share follows goal and experience")
+    func recommended() {
+        #expect(ProgramGenerator.recommendedCompoundShare(goal: .hypertrophy, experience: .beginner) == 0.85)
+        #expect(ProgramGenerator.recommendedCompoundShare(goal: .strength, experience: .advanced) == 0.85)
+        #expect(ProgramGenerator.recommendedCompoundShare(goal: .both, experience: .intermediate) == 0.65)
+        #expect(ProgramGenerator.recommendedCompoundShare(goal: .hypertrophy, experience: .intermediate) == 0.55)
+    }
+}

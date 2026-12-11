@@ -276,30 +276,41 @@ enum StressCalculator {
         VolumeAnalytics.muscleDailyLoad(from: sets.map(SetEntry.init))
     }
 
-    /// Residual fatigue converted to freshness 0–100 for one muscle.
-    static func muscleFreshness(for muscle: String, now: Date = Date(), sessions: [WorkoutSession]) -> Double {
-        let allSets = sessions.flatMap(\.sets)
+    /// Daily per-muscle load for each of the last `residualSeedDays` days, oldest first.
+    /// Only recent sessions are touched, so cost no longer grows with the whole training history.
+    private static func recentDailyLoads(now: Date, sessions: [WorkoutSession]) -> [[String: Double]] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: now)
-        var residual = 0.0
-
-        for offset in 0..<residualSeedDays {
-            guard let day = cal.date(byAdding: .day, value: -(residualSeedDays - 1 - offset), to: today) else {
-                continue
+        let windowStart = cal.date(byAdding: .day, value: -(residualSeedDays - 1), to: today) ?? today
+        let sessionCutoff = windowStart.addingTimeInterval(-86_400)
+        var byDay = [[SetLog]](repeating: [], count: residualSeedDays)
+        for session in sessions where session.startDate >= sessionCutoff {
+            for set in session.sets where set.timestamp >= windowStart {
+                let offset = cal.dateComponents([.day], from: windowStart, to: cal.startOfDay(for: set.timestamp)).day ?? -1
+                if offset >= 0, offset < residualSeedDays { byDay[offset].append(set) }
             }
-            let end = cal.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
-            let daySets = allSets.filter { $0.timestamp >= day && $0.timestamp < end }
-            let load = muscleDailyLoad(from: daySets)[muscle] ?? 0
-            residual = min(100, load + residual * residualDecayPerDay)
         }
+        return byDay.map { muscleDailyLoad(from: $0) }
+    }
 
-        return max(0, 100 - residual)
+    private static func residual(for muscle: String, loads: [[String: Double]]) -> Double {
+        var residual = 0.0
+        for day in loads {
+            residual = min(100, (day[muscle] ?? 0) + residual * residualDecayPerDay)
+        }
+        return residual
+    }
+
+    /// Residual fatigue converted to freshness 0–100 for one muscle.
+    static func muscleFreshness(for muscle: String, now: Date = Date(), sessions: [WorkoutSession]) -> Double {
+        max(0, 100 - residual(for: muscle, loads: recentDailyLoads(now: now, sessions: sessions)))
     }
 
     static func allMuscleFreshness(now: Date = Date(), sessions: [WorkoutSession]) -> [String: Double] {
+        let loads = recentDailyLoads(now: now, sessions: sessions)
         var result: [String: Double] = [:]
         for muscle in MuscleGroup.allCases {
-            result[muscle.rawValue] = muscleFreshness(for: muscle.rawValue, now: now, sessions: sessions)
+            result[muscle.rawValue] = max(0, 100 - residual(for: muscle.rawValue, loads: loads))
         }
         return result
     }
@@ -327,6 +338,7 @@ enum StressCalculator {
         let cal = Calendar.current
         let cutoff = now.addingTimeInterval(-Double(residualSeedDays) * 86_400)
         let matchingSets = sessions
+            .filter { $0.startDate >= cutoff.addingTimeInterval(-86_400) }
             .flatMap(\.sets)
             .filter { set in
                 set.timestamp >= cutoff

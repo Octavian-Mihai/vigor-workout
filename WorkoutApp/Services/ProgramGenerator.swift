@@ -65,9 +65,9 @@ struct GeneratorInputs: Equatable {
     }
     /// Advanced. nil = recommended (about 3).
     var setsPerExercise: Int? = nil
-    /// Advanced. 0.55 = 55% compound / 45% isolation. At or above 0.65 the plan leans on compounds;
-    /// at or below 0.35 it leans on isolation work.
-    var compoundShare = 0.55
+    /// Advanced. nil = recommended for goal and experience (see `recommendedCompoundShare`).
+    /// 0.55 = 55% compound / 45% isolation, measured in working sets.
+    var compoundShare: Double? = nil
     /// Advanced. nil = recommended for experience.
     var workingWeeks: Int? = nil
 }
@@ -371,12 +371,28 @@ enum ProgramGenerator {
         return min(max(sets, 1), 6)
     }
 
+    /// Share of working sets that should be compound lifts.
+    /// Beginner 85%, strength 85%, general (both) 65%, hypertrophy 55%.
+    static func recommendedCompoundShare(goal: GeneratorGoal, experience: GeneratorExperience) -> Double {
+        if experience == .beginner { return 0.85 }
+        switch goal {
+        case .strength: return 0.85
+        case .both: return 0.65
+        case .hypertrophy: return 0.55
+        }
+    }
+
+    static func resolvedCompoundShare(_ inputs: GeneratorInputs) -> Double {
+        inputs.compoundShare ?? recommendedCompoundShare(goal: inputs.goal, experience: inputs.experience)
+    }
+
     private static func applyCompoundShare(_ list: [GeneratedExercise], inputs: GeneratorInputs) -> [GeneratedExercise] {
         var out = list
-        if inputs.compoundShare >= 0.65 {
+        let share = resolvedCompoundShare(inputs)
+        if share >= 0.80 {
             for index in out.indices where out[index].role == .compound { out[index].sets = min(out[index].sets + 1, 6) }
             if let last = out.lastIndex(where: { $0.role == .isolation }) { out.remove(at: last) }
-        } else if inputs.compoundShare <= 0.35 {
+        } else if share <= 0.50 {
             for index in out.indices where out[index].role == .isolation { out[index].sets = min(out[index].sets + 1, 6) }
         }
         return out

@@ -279,15 +279,29 @@ struct ProgramGeneratorWizardView: View {
                 title: "Compound vs. isolation",
                 detail: "Compound lifts train several muscles at once (squat, bench press, rows). Isolation lifts train one (curls, lateral raises). Leaning compound saves time; leaning isolation adds targeted volume."
             ) {
-                Text("\(Int((inputs.compoundShare * 100).rounded()))% compound | \(Int(((1 - inputs.compoundShare) * 100).rounded()))% isolation")
+                let share = ProgramGenerator.resolvedCompoundShare(inputs)
+                Text("\(Int((share * 100).rounded()))% compound | \(Int(((1 - share) * 100).rounded()))% isolation")
                     .font(.body.weight(.semibold))
-                Slider(value: $inputs.compoundShare, in: 0.25...0.75, step: 0.05)
-                    .accessibilityLabel("Compound versus isolation balance")
+                Text(inputs.compoundShare == nil ? "Recommended for \(compoundReason). Measured in working sets, not exercise count." : "Custom balance, measured in working sets.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Slider(
+                    value: Binding(
+                        get: { ProgramGenerator.resolvedCompoundShare(inputs) },
+                        set: { inputs.compoundShare = $0 }
+                    ),
+                    in: 0.5...0.9,
+                    step: 0.05
+                )
+                .accessibilityLabel("Compound versus isolation balance")
                 HStack {
                     Text("More isolation"); Spacer(); Text("More compound")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if inputs.compoundShare != nil {
+                    Button("Use recommended") { inputs.compoundShare = nil }.font(.footnote)
+                }
             }
 
             AdvancedSection(
@@ -332,6 +346,15 @@ struct ProgramGeneratorWizardView: View {
     }
 
     /// Why the recommended rep style fits the goal chosen earlier.
+    private var compoundReason: String {
+        if inputs.experience == .beginner { return "beginners: compounds build the most for your time" }
+        switch inputs.goal {
+        case .strength: return "a strength focus: heavy compounds first, little accessory work"
+        case .both: return "muscle and strength: mostly compounds, with isolation to fill the gaps"
+        case .hypertrophy: return "muscle growth: more isolation volume with less fatigue and joint stress"
+        }
+    }
+
     private var recommendedRepReason: String {
         switch ProgramGenerator.resolvedRepProgression(inputs) {
         case .linear:
