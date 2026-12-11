@@ -1175,24 +1175,25 @@ struct SessionExerciseCard: View {
         controller.showSuggestion(for: exercise.id)
     }
 
+    /// "5 sets of 7 reps · RIR 3"
+    private func targetSummary(sets: Int, reps: Int, rir: Int?) -> String {
+        var text = "\(sets) \(sets == 1 ? "set" : "sets") of \(reps) \(reps == 1 ? "rep" : "reps")"
+        if let rir { text += " · RIR \(rir)" }
+        return text
+    }
+
     /// The recommendation for this exercise: this week's sets x reps and RIR when the program has a plan,
     /// otherwise the day's own sets x reps.
     @ViewBuilder
     private var targetBanner: some View {
         if live.targetSets > 0, let reps = live.targetReps {
-            let week = controller.periodWeek
             HStack(spacing: 8) {
                 Image(systemName: "target")
-                    .font(.caption.weight(.bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(accent)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(week.map { "\($0.label) target" } ?? "Target")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Text("\(live.targetSets) × \(reps)" + (live.targetRIR.map { " · RIR \($0)" } ?? ""))
-                        .font(.subheadline.weight(.bold))
-                        .monospacedDigit()
-                }
+                Text(targetSummary(sets: live.targetSets, reps: reps, rir: live.targetRIR))
+                    .font(.subheadline.weight(.bold))
+                    .monospacedDigit()
                 Spacer(minLength: 0)
                 if let rir = live.targetRIR {
                     RIRDot(rir: rir, size: 14)

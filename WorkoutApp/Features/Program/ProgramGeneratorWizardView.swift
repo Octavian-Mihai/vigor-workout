@@ -296,8 +296,8 @@ struct ProgramGeneratorWizardView: View {
             ) {
                 ForEach(RepProgression.allCases) { style in
                     OptionCard(
-                        title: style == .auto ? "Recommended" : style.title,
-                        subtitle: style.blurb + "\n" + repExample(style),
+                        title: style == .auto ? "Recommended: \(ProgramGenerator.resolvedRepProgression(inputs).title)" : style.title,
+                        subtitle: (style == .auto ? recommendedRepReason : style.blurb) + "\n" + repExample(style),
                         selected: inputs.repProgression == style
                     ) { inputs.repProgression = style }
                 }
@@ -328,6 +328,18 @@ struct ProgramGeneratorWizardView: View {
                 }
                 Toggle("Finish with a deload week", isOn: $inputs.includeDeload)
             }
+        }
+    }
+
+    /// Why the recommended rep style fits the goal chosen earlier.
+    private var recommendedRepReason: String {
+        switch ProgramGenerator.resolvedRepProgression(inputs) {
+        case .linear:
+            return "Best for your strength goal: reps come down as the weight goes up, building toward heavy sets."
+        case .undulating:
+            return "Best for strength and size together: heavier low-rep weeks alternate with lighter high-rep weeks."
+        default:
+            return "Best for your size goal: same reps each week, and you add weight or reps as you get stronger."
         }
     }
 
