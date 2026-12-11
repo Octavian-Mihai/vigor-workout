@@ -18,6 +18,8 @@ struct ProgramListView: View {
     @State private var showStarterPicker = false
     @State private var pendingStarter: StarterProgramTemplate?
     @State private var pendingBlank = false
+    @State private var pendingGenerator = false
+    @State private var showGenerator = false
     @State private var pendingImport = false
     @State private var importError: String?
     @State private var showImportError = false
@@ -80,9 +82,13 @@ struct ProgramListView: View {
         .sheet(isPresented: $showStarterPicker, onDismiss: handleStarterPickerDismiss) {
             StarterProgramPickerView(
                 onBlank: { pendingBlank = true },
+                onGenerate: { pendingGenerator = true },
                 onSelect: { pendingStarter = $0 },
                 onImport: { pendingImport = true }
             )
+        }
+        .fullScreenCover(isPresented: $showGenerator) {
+            ProgramGeneratorWizardView { program in createdUUID = program.uuid }
         }
         .fileImporter(
             isPresented: $showImporter,
@@ -167,6 +173,11 @@ struct ProgramListView: View {
     }
 
     private func handleStarterPickerDismiss() {
+        if pendingGenerator {
+            pendingGenerator = false
+            DispatchQueue.main.async { showGenerator = true }
+            return
+        }
         if pendingImport {
             pendingImport = false
             DispatchQueue.main.async {
@@ -225,6 +236,7 @@ struct ProgramListView: View {
 
 struct StarterProgramPickerView: View {
     var onBlank: () -> Void
+    var onGenerate: () -> Void
     var onSelect: (StarterProgramTemplate) -> Void
     var onImport: () -> Void
 
@@ -234,6 +246,21 @@ struct StarterProgramPickerView: View {
         NavigationStack {
             List {
                 Section {
+                    Button {
+                        onGenerate()
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("Smart Generation", systemImage: "wand.and.stars")
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text("A custom, periodized plan built from your goal, schedule and equipment. Recommended.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+
                     Button {
                         onBlank()
                         dismiss()

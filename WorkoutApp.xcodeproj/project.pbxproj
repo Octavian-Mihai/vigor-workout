@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		64E717EFD5ED4D9E866C113E /* ProgramGeneratorWizardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C81D5642BE2D58812CC7D /* ProgramGeneratorWizardView.swift */; };
 		B39B94DAB942EBE8440225A6 /* ProgramGeneratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5082BCF9AA08E74235B69F40 /* ProgramGeneratorTests.swift */; };
 		50D0854329944390811B2DF4 /* ProgramGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5230B28A88455FE514B83AE /* ProgramGenerator.swift */; };
 		4285A7D6CF88196C9C36277F /* PeriodizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79974C5B6DCC44060654403B /* PeriodizationTests.swift */; };
@@ -184,6 +185,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		504C81D5642BE2D58812CC7D /* ProgramGeneratorWizardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramGeneratorWizardView.swift; sourceTree = "<group>"; };
 		5082BCF9AA08E74235B69F40 /* ProgramGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramGeneratorTests.swift; sourceTree = "<group>"; };
 		C5230B28A88455FE514B83AE /* ProgramGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramGenerator.swift; sourceTree = "<group>"; };
 		79974C5B6DCC44060654403B /* PeriodizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeriodizationTests.swift; sourceTree = "<group>"; };
@@ -406,6 +408,7 @@
 				2C334BF3622A98A9F7979AF5 /* ProgramEditorView.swift */,
 				E870781319990B4023EBB2EA /* ProgramListView.swift */,
 				29678EA705335344E73B1C19 /* ProgramOverviewView.swift */,
+				504C81D5642BE2D58812CC7D /* ProgramGeneratorWizardView.swift */,
 			);
 			path = Program;
 			sourceTree = "<group>";
@@ -970,6 +973,7 @@
 				0439670D598EB087C65C1C5B /* ProgramListView.swift in Sources */,
 				1C7DB1DF1737453700B3D5B4 /* ProgramOverviewStats.swift in Sources */,
 				5E264A24A42601929A8363DF /* ProgramOverviewView.swift in Sources */,
+				64E717EFD5ED4D9E866C113E /* ProgramGeneratorWizardView.swift in Sources */,
 				417D4F6FA9671B3F14BAD5E2 /* ProgramTemplateService.swift in Sources */,
 				5D47E979F36A7019F4568973 /* ProgressPhotoStorage.swift in Sources */,
 				0D351B0A9654CEC1D601286F /* ProgressPhotoThumbnail.swift in Sources */,
