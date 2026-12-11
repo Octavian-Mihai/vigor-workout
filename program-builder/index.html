@@ -14,6 +14,7 @@
         <p class="subtitle">Assemble a rotating program from the catalog, then export JSON for iPhone import.</p>
       </div>
       <div class="header-actions">
+        <button id="generate-btn" type="button" class="btn btn-accent">Smart Generation</button>
         <button id="import-btn" type="button" class="btn">Import JSON</button>
         <button id="export-btn" type="button" class="btn btn-primary" disabled>Export JSON</button>
       </div>
@@ -93,6 +94,19 @@
           </div>
         </div>
         <div id="picker-body" class="picker-body"></div>
+      </div>
+    </div>
+
+    <div id="generator" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="generator-title">
+      <div class="picker-sheet generator-sheet">
+        <div class="picker-header">
+          <div>
+            <h2 id="generator-title">Smart Generation</h2>
+            <p class="muted">Answer a few questions and get a program with week-by-week reps, RIR and a deload.</p>
+          </div>
+          <button id="generator-close" type="button" class="btn btn-ghost" aria-label="Close">Close</button>
+        </div>
+        <div id="generator-body" class="generator-body"></div>
       </div>
     </div>
 
