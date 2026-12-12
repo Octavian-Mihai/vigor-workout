@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		EB5DC7CC2CC3E5E628A530A2 /* RestWarmupPRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B83A5A753BC70062C2578C29 /* RestWarmupPRTests.swift */; };
+		1B8B8964922733701C91D0CB /* PRHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FBE3CCE5A84364CF8E2F31 /* PRHistory.swift */; };
+		6FE78E8BE1BDAE1BDC056D66 /* WarmupPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCD3F9AAD53A5FFF3C7D5B6 /* WarmupPlanner.swift */; };
+		C8FB9327DA0D1D847B45CAA9 /* AdaptiveRest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6240CCAB65EF42EA0D52A3A /* AdaptiveRest.swift */; };
 		3E76E9B78026DBD8B31E1D25 /* BlockReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52357B7EC152A7C739AFE99B /* BlockReviewTests.swift */; };
 		7A0BC52FA70DEE726BB253B2 /* BlockReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C205B00C7AA9A81D04F20C2 /* BlockReviewView.swift */; };
 		C4155A9978387025DC8CF7C2 /* BlockReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D0E3AF07327D7701C268D7C /* BlockReview.swift */; };
@@ -189,6 +193,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B83A5A753BC70062C2578C29 /* RestWarmupPRTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestWarmupPRTests.swift; sourceTree = "<group>"; };
+		24FBE3CCE5A84364CF8E2F31 /* PRHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PRHistory.swift; sourceTree = "<group>"; };
+		CFCD3F9AAD53A5FFF3C7D5B6 /* WarmupPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarmupPlanner.swift; sourceTree = "<group>"; };
+		A6240CCAB65EF42EA0D52A3A /* AdaptiveRest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveRest.swift; sourceTree = "<group>"; };
 		52357B7EC152A7C739AFE99B /* BlockReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockReviewTests.swift; sourceTree = "<group>"; };
 		3C205B00C7AA9A81D04F20C2 /* BlockReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockReviewView.swift; sourceTree = "<group>"; };
 		2D0E3AF07327D7701C268D7C /* BlockReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockReview.swift; sourceTree = "<group>"; };
@@ -368,6 +376,8 @@
 				FDA53125E3A467133F20780B /* ExerciseSubmissionService.swift */,
 				B20721E9FB4B4B4F36A718A9 /* HealthKitService.swift */,
 				A99D54D106959C1FC29CAF35 /* NextWorkoutResolver.swift */,
+				CFCD3F9AAD53A5FFF3C7D5B6 /* WarmupPlanner.swift */,
+				A6240CCAB65EF42EA0D52A3A /* AdaptiveRest.swift */,
 				2D0E3AF07327D7701C268D7C /* BlockReview.swift */,
 				DB81ACBAA3F34634B1C3E46F /* GymEquipment.swift */,
 				C5230B28A88455FE514B83AE /* ProgramGenerator.swift */,
@@ -430,6 +440,7 @@
 				5C37C6C5FBF63B8F94F30347 /* AnalyticsModels.swift */,
 				BFDA838CC29A295651FDADB5 /* CheckInInsights.swift */,
 				1955C1BE20A586D0B96A08A2 /* OneRM.swift */,
+				24FBE3CCE5A84364CF8E2F31 /* PRHistory.swift */,
 				97F8D4AF28F51FD7D4502127 /* DeloadAdvisor.swift */,
 				D56A4E13B0EDE299B9408CFA /* TrainTodayAdvisor.swift */,
 				865BD68220AF1CF8C26FC6B5 /* PRDetector.swift */,
@@ -672,6 +683,7 @@
 				69DDEBD5BD181D3A6C036E07 /* CheckInReminderTests.swift */,
 				4B82121792A2271006FA9301 /* MuscleGroupMappingTests.swift */,
 				2237F5E5F8FD3F07DAB02CE9 /* OneRMTests.swift */,
+				B83A5A753BC70062C2578C29 /* RestWarmupPRTests.swift */,
 				52357B7EC152A7C739AFE99B /* BlockReviewTests.swift */,
 				5082BCF9AA08E74235B69F40 /* ProgramGeneratorTests.swift */,
 				79974C5B6DCC44060654403B /* PeriodizationTests.swift */,
@@ -972,10 +984,13 @@
 				39B341989C02D5D1967F7DCA /* PeriodizationPlan.swift in Sources */,
 				445CC27D599AD582890650BD /* MuscleFreshnessView.swift in Sources */,
 				E1A0F2E2490F92146B1EE1D7 /* NextWorkoutResolver.swift in Sources */,
+				6FE78E8BE1BDAE1BDC056D66 /* WarmupPlanner.swift in Sources */,
+				C8FB9327DA0D1D847B45CAA9 /* AdaptiveRest.swift in Sources */,
 				C4155A9978387025DC8CF7C2 /* BlockReview.swift in Sources */,
 				C6F87607E5F6FFCEDE6D71B5 /* GymEquipment.swift in Sources */,
 				50D0854329944390811B2DF4 /* ProgramGenerator.swift in Sources */,
 				34500F985F4F2C08412EA9A0 /* OneRM.swift in Sources */,
+				1B8B8964922733701C91D0CB /* PRHistory.swift in Sources */,
 				E922F34FF950BCAA8FAB0190 /* DeloadAdvisor.swift in Sources */,
 				A4345E0A5683908EE472C06D /* TrainTodayAdvisor.swift in Sources */,
 				9050091FD1FAABF2F5C46E6B /* PRDetector.swift in Sources */,
@@ -1046,6 +1061,7 @@
 				B69C878B6ECE782F0C5EFF2D /* CheckInReminderTests.swift in Sources */,
 				6FA71F8EF2D868CB6F6EFD0F /* MuscleGroupMappingTests.swift in Sources */,
 				3718926A40ED4604A90976ED /* OneRMTests.swift in Sources */,
+				EB5DC7CC2CC3E5E628A530A2 /* RestWarmupPRTests.swift in Sources */,
 				3E76E9B78026DBD8B31E1D25 /* BlockReviewTests.swift in Sources */,
 				B39B94DAB942EBE8440225A6 /* ProgramGeneratorTests.swift in Sources */,
 				4285A7D6CF88196C9C36277F /* PeriodizationTests.swift in Sources */,

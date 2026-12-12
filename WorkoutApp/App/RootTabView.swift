@@ -155,16 +155,7 @@ struct RootTabView: View {
             if phase == .active {
                 sessionStore.checkStale()
                 refreshWidgetSnapshot()
-                if let controller = sessionStore.controller, controller.timerRunning {
-                    if RestTimerService.shared.syncFromWallClock() {
-                        controller.restRemaining = 0
-                        controller.timerRunning = false
-                        controller.restCompletedPulse += 1
-                        controller.stopTimer()
-                    } else {
-                        controller.restRemaining = RestTimerService.shared.remainingSeconds()
-                    }
-                }
+                sessionStore.controller?.tick()
             }
         }
         .onChange(of: sessionStore.isPresented) { _, presented in

@@ -108,6 +108,9 @@ final class SessionController: ObservableObject {
     @Published var restRemaining: Int
     @Published var timerRunning = false
     @Published var restCompletedPulse = 0
+    /// Rest hit zero and the timer is counting up.
+    @Published var restOvertime = false
+    @Published var restOvertimeSeconds = 0
     @Published var supersetCueMessage: String?
     @Published var startedAt: Date
     @Published var focusedField: SessionField? {
@@ -120,6 +123,8 @@ final class SessionController: ObservableObject {
     @Published var drafts: [UUID: ExerciseDraft] = [:]
     @Published var loggedEdits: [UUID: ExerciseDraft] = [:]
     @Published var barWeightOverrides: [UUID: Double] = [:]
+    /// Warm-up rows ticked off per exercise. Warm-ups are a guide: never saved as sets, volume or PRs.
+    @Published var warmupsDone: [UUID: Set<Int>] = [:]
     @Published var prSetIDs: Set<UUID> = []
     @Published var prPulse = 0
     /// Bumped when the watch asks to finish the workout.
@@ -308,22 +313,27 @@ final class SessionController: ObservableObject {
 
     func tick() {
         guard timerRunning else { return }
-        restRemaining = restTimer.remainingSeconds()
         if restTimer.syncFromWallClock() {
-            timerRunning = false
-            restRemaining = 0
             restCompletedPulse += 1
-            stopTimer()
-        } else if restRemaining == 0 {
-            timerRunning = false
-            restCompletedPulse += 1
-            stopTimer()
-            restTimer.resetRest()
+            restOvertime = true
         }
+        guard restTimer.restEndDate != nil else {
+            // Counted up past the limit, or the timer was cleared elsewhere.
+            timerRunning = false
+            restOvertime = false
+            restOvertimeSeconds = 0
+            restRemaining = restDuration
+            stopTimer()
+            return
+        }
+        restRemaining = restTimer.remainingSeconds()
+        restOvertimeSeconds = restTimer.overtimeSeconds()
     }
 
     func startRest(for exerciseID: UUID? = nil) {
         restRemaining = restDuration
+        restOvertime = false
+        restOvertimeSeconds = 0
         timerRunning = true
         let exercise = exerciseID.flatMap { id in exercises.first(where: { $0.id == id }) }
         restTimer.startRest(
@@ -339,6 +349,8 @@ final class SessionController: ObservableObject {
 
     func resetRest() {
         restRemaining = restDuration
+        restOvertime = false
+        restOvertimeSeconds = 0
         timerRunning = false
         restTimer.resetRest()
         stopTimer()
@@ -374,7 +386,11 @@ final class SessionController: ObservableObject {
         exercises[index].logged.append(set)
         let estimate = OneRM.estimate(exerciseName: exercise.name, weight: weightKg, reps: reps, rir: rir)
         let bestKey = exercise.name.lowercased()
-        if let previous = PRDetector.celebratedPreviousBest(
+        let eligibleForPR = PRDetector.qualifiesForCelebration(
+            reps: reps,
+            priorSessions: PersonalRecordTracker.priorSessionCount(for: exercise.name, in: pastSessions)
+        )
+        if eligibleForPR, let previous = PRDetector.celebratedPreviousBest(
             estimate: estimate,
             pastBest: PersonalRecordTracker.bestEstimate(for: exercise.name, in: pastSessions),
             sessionBest: sessionBestE1RM[bestKey]
@@ -382,7 +398,7 @@ final class SessionController: ObservableObject {
             prCelebration = PRCelebration(exerciseName: exercise.name, estimateKg: estimate, previousKg: previous)
         }
         sessionBestE1RM[bestKey] = max(sessionBestE1RM[bestKey] ?? 0, estimate)
-        if PersonalRecordTracker.isNewPR(
+        if eligibleForPR, PersonalRecordTracker.isNewPR(
             weightKg: weightKg,
             reps: reps,
             rir: rir,
@@ -399,8 +415,25 @@ final class SessionController: ObservableObject {
             WatchSessionSync.shared.pushSnapshot(from: self)
         } else {
             supersetCueMessage = nil
+            if RestTimerSettings.adaptiveEnabled {
+                restDuration = adaptiveRest(for: exercise, reps: reps, rir: rir)
+            }
             startRest(for: exerciseID)
         }
+    }
+
+    /// Rest after a set: the exercise's own setting if it has one, otherwise the compound or isolation
+    /// default stretched or shortened by how hard the set was.
+    func adaptiveRest(for exercise: DraftExercise, reps: Int, rir: Int) -> Int {
+        if let own = exercise.restSeconds { return own }
+        let fallback = UserDefaults.standard.object(forKey: "defaultRestSeconds") as? Int ?? 90
+        let base = ExerciseRestDefaults.seconds(for: exercise, fallback: fallback)
+        return AdaptiveRest.seconds(
+            base: base,
+            isCompound: AdaptiveRest.isCompound(primaryMuscles: exercise.primaryMuscles, equipment: exercise.equipment),
+            reps: reps,
+            rir: rir
+        )
     }
 
     /// The next exercise sharing this one's superset group, later in the list order.
@@ -594,6 +627,27 @@ final class SessionController: ObservableObject {
         if focusedField?.exerciseID == id {
             focusedField = nil
         }
+    }
+
+    /// How much warm-up this exercise needs, given what is earlier in the workout.
+    func warmupDepth(for exerciseID: UUID) -> WarmupDepth? {
+        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }) else { return nil }
+        let exercise = exercises[index]
+        let earlier = exercises[..<index]
+        let warmed = Set(earlier.flatMap { $0.primaryMuscles + $0.secondaryMuscles }.map { $0.lowercased() })
+        return WarmupPlanner.depth(
+            isFirstExercise: index == 0,
+            isCompound: AdaptiveRest.isCompound(primaryMuscles: exercise.primaryMuscles, equipment: exercise.equipment),
+            equipment: exercise.equipment,
+            primaryMuscles: exercise.primaryMuscles,
+            warmedMuscles: warmed
+        )
+    }
+
+    func toggleWarmup(exerciseID: UUID, index: Int) {
+        var done = warmupsDone[exerciseID] ?? []
+        if done.contains(index) { done.remove(index) } else { done.insert(index) }
+        warmupsDone[exerciseID] = done
     }
 
     func draft(for id: UUID) -> ExerciseDraft {
@@ -1012,15 +1066,17 @@ struct LiveSessionView: View {
 
     private var compactRestTimer: some View {
         HStack(spacing: 10) {
-            Text(Formatters.duration(controller.restRemaining))
+            Text(controller.restOvertime
+                 ? "+" + Formatters.duration(controller.restOvertimeSeconds)
+                 : Formatters.duration(controller.restRemaining))
                 .font(.title3.monospacedDigit().weight(.bold))
-                .foregroundStyle(controller.timerRunning ? accent : .primary)
-                .contentTransition(.numericText(countsDown: true))
+                .foregroundStyle(controller.restOvertime ? Color.green : (controller.timerRunning ? accent : .primary))
+                .contentTransition(.numericText(countsDown: !controller.restOvertime))
                 .animation(.snappy, value: controller.restRemaining)
                 .frame(minWidth: 64, alignment: .leading)
-            Text("Rest")
+            Text(controller.restOvertime ? "Rest over, ready" : "Rest")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(controller.restOvertime ? Color.green : .secondary)
             Spacer()
             Stepper(
                 value: Binding(
@@ -1149,6 +1205,11 @@ struct SessionExerciseCard: View {
     var onStructureChanged: () -> Void
     var onDeleteSet: (UUID) -> Void
 
+    @Environment(AppTheme.self) private var theme
+    @AppStorage("showWarmups") private var showWarmups = true
+    @AppStorage(EquipmentSettings.barbellBarKgKey) private var barbellBarKg = EquipmentSettings.defaultBarKg
+    @AppStorage(EquipmentSettings.barbellBarLbKey) private var barbellBarLb = EquipmentSettings.defaultBarLb
+    @State private var warmupsExpanded = true
     @State private var showHistory = false
     @State private var showSuggestionWhy = false
     @State private var showDetails = false
@@ -1195,6 +1256,84 @@ struct SessionExerciseCard: View {
 
     private var showSuggestion: Bool {
         controller.showSuggestion(for: exercise.id)
+    }
+
+    /// Working weight the warm-up ramp is built from: what's typed for the first set.
+    private var warmupWorkingKg: Double {
+        let typed = Double(draft.weightText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return unit.toKg(typed)
+    }
+
+    private var warmupPlan: [WarmupSet] {
+        guard showWarmups, live.logged.isEmpty, let depth = controller.warmupDepth(for: live.id) else { return [] }
+        return WarmupPlanner.plan(
+            workingKg: warmupWorkingKg,
+            depth: depth,
+            equipment: live.equipment,
+            unit: unit,
+            barKg: barbellBarKg,
+            barLb: barbellBarLb
+        )
+    }
+
+    /// Warm-up ramp above the first working set. Tap a row to tick it off.
+    @ViewBuilder
+    private var warmupStrip: some View {
+        let plan = warmupPlan
+        if !plan.isEmpty {
+            let done = controller.warmupsDone[live.id] ?? []
+            VStack(alignment: .leading, spacing: 6) {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { warmupsExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "flame")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(accent)
+                        Text("Warm-up")
+                            .font(.caption.weight(.semibold))
+                        Text("\(done.count)/\(plan.count)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Image(systemName: warmupsExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                if warmupsExpanded {
+                    ForEach(plan) { item in
+                        Button {
+                            controller.toggleWarmup(exerciseID: live.id, index: item.index)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: done.contains(item.index) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(done.contains(item.index) ? accent : Color.secondary)
+                                Text(item.isBar ? "Empty bar" : "\(unit.formatNumber(item.weightKg)) \(unit.rawValue)")
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                Text("× \(item.reps)")
+                                    .font(.subheadline.monospacedDigit())
+                                Spacer()
+                                if let fraction = item.fraction {
+                                    Text("\(Int((fraction * 100).rounded()))%")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .strikethrough(done.contains(item.index), color: .secondary)
+                            .foregroundStyle(done.contains(item.index) ? Color.secondary : Color.primary)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(theme.mutedFill.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
     }
 
     /// First-set weight worked out from last session's reps and RIR against this week's target.
@@ -1384,6 +1523,8 @@ struct SessionExerciseCard: View {
             }
 
             targetBanner
+
+            warmupStrip
 
             setColumnHeader
 

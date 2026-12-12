@@ -19,6 +19,8 @@ struct SettingsView: View {
     @AppStorage("defaultRestSeconds") private var defaultRestSeconds = 90
     @AppStorage("restTimerHaptics") private var restTimerHaptics = true
     @AppStorage(RestTimerSettings.notificationsKey) private var restTimerNotifications = true
+    @AppStorage(RestTimerSettings.adaptiveKey) private var adaptiveRest = true
+    @AppStorage("showWarmups") private var showWarmups = true
     @AppStorage(EquipmentSettings.barbellBarKgKey) private var barbellBarKg = EquipmentSettings.defaultBarKg
     @AppStorage(EquipmentSettings.barbellBarLbKey) private var barbellBarLb = EquipmentSettings.defaultBarLb
     @AppStorage(StressVisibility.showAnalysisKey) private var showStressAnalysis = true
@@ -114,6 +116,8 @@ struct SettingsView: View {
                     Stepper("Default rest \(defaultRestSeconds)s", value: $defaultRestSeconds, in: 15...300, step: 15)
                     Toggle("Rest-timer haptics", isOn: $restTimerHaptics)
                     Toggle("Rest timer notifications", isOn: $restTimerNotifications)
+                    Toggle("Adapt rest to the set", isOn: $adaptiveRest)
+                    Toggle("Warm-up suggestions", isOn: $showWarmups)
                 }
 
                 Section("Stress") {

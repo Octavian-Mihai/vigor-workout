@@ -26,6 +26,15 @@ enum PersonalRecordTracker {
             .max()
     }
 
+    /// How many finished sessions already include this exercise.
+    static func priorSessionCount(for exerciseName: String, in sessions: [WorkoutSession]) -> Int {
+        sessions.filter { session in
+            session.endDate != nil && session.sets.contains {
+                $0.exerciseName.compare(exerciseName, options: .caseInsensitive) == .orderedSame && $0.weight > 0 && $0.reps > 0
+            }
+        }.count
+    }
+
     static func isNewPR(
         weightKg: Double,
         reps: Int,

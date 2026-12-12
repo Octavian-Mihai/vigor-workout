@@ -46,6 +46,15 @@ enum PRDetector {
             .sorted { $0.gainFraction > $1.gainFraction }
     }
 
+    /// A set only counts as a headline PR when it's a true max effort (1 or 2 reps) and the lift has
+    /// enough history that "best ever" means something. Otherwise every set of a new lifter is a PR.
+    static let maxPRReps = 2
+    static let minPriorSessions = 2
+
+    static func qualifiesForCelebration(reps: Int, priorSessions: Int) -> Bool {
+        reps >= 1 && reps <= maxPRReps && priorSessions >= minPriorSessions
+    }
+
     /// For the set just logged: the all-time previous best if this set deserves a celebration, otherwise nil.
     /// It must beat the all-time best *and* anything already lifted earlier in this session, so three
     /// ascending sets celebrate once each, but repeating the same top weight doesn't celebrate again.

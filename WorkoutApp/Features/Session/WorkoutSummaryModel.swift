@@ -33,10 +33,13 @@ struct WorkoutSummaryModel {
 
     init(session: WorkoutSession, previousSessions: [WorkoutSession] = []) {
         let sets = session.orderedSets
+        // One PR per lift, and only for lifts with enough history that a record means something.
         prs = PRDetector.sessionPRs(
             sessionSets: sets.map(SetEntry.init),
             previousSets: previousSessions.flatMap(\.sets).map(SetEntry.init)
-        )
+        ).filter {
+            PersonalRecordTracker.priorSessionCount(for: $0.exerciseName, in: previousSessions) >= PRDetector.minPriorSessions
+        }
 
         dayName = session.programDayName ?? "Workout"
         date = session.startDate
