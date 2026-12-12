@@ -1431,11 +1431,15 @@ struct SessionExerciseCard: View {
                 .accessibilityLabel("Exercise details")
 
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .center, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        // Two lines at most; a long name shrinks (down to 75%) before it would wrap to a third.
                         Text(live.name)
                             .font(.headline)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.75)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .offset(y: -3)
                         Button {
                             showHistory = true
                         } label: {
@@ -1499,12 +1503,6 @@ struct SessionExerciseCard: View {
                         .layoutPriority(1)
                         .accessibilityLabel("Exercise actions")
                     }
-                    if let fatigueHint {
-                        Text(fatigueHint)
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                            .padding(.top, 4)
-                    }
                     Spacer(minLength: 0)
                     if !live.primaryMuscles.isEmpty || live.targetSets > 0 {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -1512,14 +1510,23 @@ struct SessionExerciseCard: View {
                                 Text(live.primaryMuscles.joined(separator: ", "))
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
+                                    .offset(y: 2)
                             } else {
                                 Spacer(minLength: 0)
                             }
                         }
                     }
                 }
-                .frame(minHeight: thumbnailSize, alignment: .top)
+                // Same height as the picture: name top = picture top, muscles bottom = picture bottom.
+                .frame(height: thumbnailSize, alignment: .top)
+            }
+
+            if let fatigueHint {
+                Text(fatigueHint)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
             }
 
             targetBanner
@@ -1778,7 +1785,7 @@ struct SessionExerciseCard: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxHeight: thumbnailSize)
+                    .frame(height: thumbnailSize)
                     .background(Color.white)
             } else {
                 ZStack {
