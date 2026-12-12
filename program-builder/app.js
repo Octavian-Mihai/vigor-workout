@@ -1189,7 +1189,7 @@ function renderGeneratorForm() {
         <div class="adv-block">
           <h4>Compound vs. isolation</h4>
           <p class="muted">Compound lifts train several muscles at once (squat, bench, rows). Isolation lifts train one (curls, lateral raises). Measured in working sets.</p>
-          <p><strong>${Math.round(share * 100)}% compound | ${Math.round((1 - share) * 100)}% isolation</strong> ${g.compoundShare == null ? `<span class="muted">· recommended</span>` : ""}</p>
+          <p><strong id="gen-share-label">${Math.round(share * 100)}% compound | ${Math.round((1 - share) * 100)}% isolation</strong> ${g.compoundShare == null ? `<span class="muted">· recommended</span>` : ""}</p>
           <input id="gen-share" type="range" min="50" max="90" step="5" value="${Math.round(share * 100)}" />
           ${g.compoundShare != null ? `<button type="button" class="btn btn-ghost" data-share-reset>Use recommended (${Math.round(recShare * 100)}%)</button>` : ""}
         </div>
@@ -1328,15 +1328,18 @@ function bindGenerator() {
       case "gen-weeks": genInputs.workingWeeks = t.value === "" ? null : Number(t.value); renderGeneratorForm(); break;
       case "gen-deload": genInputs.includeDeload = t.checked; break;
       case "gen-name": genInputs.name = t.value; break;
+      // Slider released: redraw so the "recommended" note and reset button match.
+      case "gen-share": renderGeneratorForm(); break;
       default: break;
     }
   });
   body.addEventListener("input", (event) => {
     if (event.target.id === "gen-share") {
+      // Update the label in place. Re-rendering here would replace the slider mid-drag and stop it moving.
       genInputs.compoundShare = Number(event.target.value) / 100;
-      const open = body.querySelector("details.advanced")?.open;
-      renderGeneratorForm();
-      if (open) body.querySelector("details.advanced").open = true;
+      const percent = Math.round(genInputs.compoundShare * 100);
+      const label = body.querySelector("#gen-share-label");
+      if (label) label.textContent = `${percent}% compound | ${100 - percent}% isolation`;
     }
     if (event.target.id === "gen-name") genInputs.name = event.target.value;
   });
