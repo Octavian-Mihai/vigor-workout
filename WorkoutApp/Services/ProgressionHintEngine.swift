@@ -5,7 +5,67 @@ struct ProgressionSuggestion: Equatable {
     let reps: Int
 }
 
+/// A starting weight for a planned exercise, worked out from how last time actually went.
+struct PlannedWeightSuggestion: Equatable {
+    enum Direction: Equatable { case up, same, down }
+
+    let weightKg: Double
+    let direction: Direction
+    /// Short line for the workout card, e.g. "Try 87.5 kg · up 2.5 from last time".
+    let headline: String
+    /// Why, in plain words, e.g. "Last time: 80 × 8 at RIR 4. For 4 reps at RIR 2 that is about 87.5 kg."
+    let detail: String
+}
+
 enum ProgressionHintEngine {
+    /// Heaviest change allowed from the last session's top weight, so one odd day can't swing the load.
+    static let maxChange = 0.15
+
+    /// Picks the weight for the first set of a planned exercise.
+    ///
+    /// Takes the best set from last time (weight, reps and how many reps were left in reserve), turns it
+    /// into an estimated one-rep max, and asks what weight gives `targetReps` at `targetRIR`. So an easy
+    /// set (high RIR) raises the weight, a grinder or missed reps lowers it, and a change in the target
+    /// (fewer reps, deload week) moves it the right way. Rounded to a plate-friendly step.
+    static func plannedWeight(
+        previousSets: [SetLog],
+        exerciseName: String,
+        targetReps: Int,
+        targetRIR: Int,
+        unit: WeightUnit
+    ) -> PlannedWeightSuggestion? {
+        // Assisted lifts work backwards (less assistance is harder), so leave them to the old logic.
+        guard targetReps > 0, !AssistedLoad.isAssisted(exerciseName) else { return nil }
+        let usable = previousSets.filter { $0.weight > 0 && $0.reps > 0 }
+        guard let best = usable.max(by: {
+            OneRM.estimate(weight: $0.weight, reps: $0.reps, rir: $0.rir)
+                < OneRM.estimate(weight: $1.weight, reps: $1.reps, rir: $1.rir)
+        }) else { return nil }
+
+        let oneRM = OneRM.estimate(weight: best.weight, reps: best.reps, rir: best.rir)
+        var raw = oneRM / (1.0 + Double(targetReps + max(targetRIR, 0)) / 30.0)
+        raw = min(max(raw, best.weight * (1 - maxChange)), best.weight * (1 + maxChange))
+
+        let step = unit == .kg ? 2.5 : 5.0
+        let rounded = max((unit.fromKg(raw) / step).rounded() * step, step)
+        let weightKg = unit.toKg(rounded)
+        let lastShown = unit.fromKg(best.weight)
+        let delta = rounded - (lastShown / step).rounded() * step
+
+        let direction: PlannedWeightSuggestion.Direction = delta > 0.001 ? .up : (delta < -0.001 ? .down : .same)
+        let weightText = unit.formatNumber(weightKg)
+        let lastText = "\(unit.formatNumber(best.weight)) × \(best.reps), RIR \(best.rir)"
+        let deltaText = Formatters.trimmedNumber(abs(delta), decimals: 2)
+        let headline: String
+        switch direction {
+        case .up: headline = "Try \(weightText) \(unit.rawValue) · up \(deltaText) from last time"
+        case .down: headline = "Try \(weightText) \(unit.rawValue) · down \(deltaText) from last time"
+        case .same: headline = "Try \(weightText) \(unit.rawValue) · same as last time"
+        }
+        let detail = "Last time: \(lastText). For \(targetReps) \(targetReps == 1 ? "rep" : "reps") at RIR \(targetRIR), that is about \(weightText) \(unit.rawValue)."
+        return PlannedWeightSuggestion(weightKg: weightKg, direction: direction, headline: headline, detail: detail)
+    }
+
     static func suggest(
         setIndex: Int,
         previousSessionSets: [SetLog],

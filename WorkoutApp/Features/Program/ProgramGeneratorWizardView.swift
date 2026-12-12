@@ -466,7 +466,7 @@ struct ProgramGeneratorWizardView: View {
     private func next() {
         if step == .generate {
             guard let generated else { return }
-            let program = ProgramGenerator.insert(generated, context: modelContext, existingPrograms: programs)
+            let program = ProgramGenerator.insert(generated, context: modelContext, existingPrograms: programs, inputs: inputs)
             persistEquipment()
             dismiss()
             onCreated(program)

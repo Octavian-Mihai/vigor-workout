@@ -115,7 +115,11 @@ struct SessionDraftSeedingTests {
         let draft = controller.drafts[exercise.id]
         #expect(draft?.repsText == "4")
         #expect(draft?.rir == 4)
-        #expect(draft?.weightText == WeightUnit.kg.formatNumber(100))
+        // 100 x 8 at RIR 3 is easier than the 4-rep, RIR 4 target needs, so the suggestion is heavier.
+        let suggestion = ProgressionHintEngine.plannedWeight(
+            previousSets: [previous], exerciseName: "Back Squat", targetReps: 4, targetRIR: 4, unit: .kg)
+        #expect(suggestion != nil)
+        #expect(draft?.weightText == WeightUnit.kg.formatNumber(suggestion?.weightKg ?? 0))
     }
 
     @Test("without a recommendation the previous session still seeds reps")
@@ -128,5 +132,64 @@ struct SessionDraftSeedingTests {
         controller.ensureDraft(for: exercise.id, unit: .kg, previousSets: [previous])
         #expect(controller.drafts[exercise.id]?.repsText == "10")
         #expect(controller.drafts[exercise.id]?.rir == 2)
+    }
+}
+
+@Suite("RIR-aware weight suggestion")
+struct PlannedWeightTests {
+    private func set(_ weight: Double, _ reps: Int, _ rir: Int) -> SetLog {
+        SetLog(exerciseName: "Back Squat", primaryMuscles: [], secondaryMuscles: [], weight: weight, reps: reps, rir: rir)
+    }
+
+    @Test("an easy last session (high RIR) raises the weight")
+    func easyGoesUp() throws {
+        let s = try #require(ProgressionHintEngine.plannedWeight(
+            previousSets: [set(100, 8, 4)], exerciseName: "Back Squat", targetReps: 8, targetRIR: 2, unit: .kg))
+        #expect(s.direction == .up)
+        #expect(s.weightKg > 100)
+    }
+
+    @Test("a grinder (RIR 0, missed reps) lowers the weight")
+    func grinderGoesDown() throws {
+        let s = try #require(ProgressionHintEngine.plannedWeight(
+            previousSets: [set(100, 5, 0)], exerciseName: "Back Squat", targetReps: 8, targetRIR: 2, unit: .kg))
+        #expect(s.direction == .down)
+        #expect(s.weightKg < 100)
+    }
+
+    @Test("last time matched the target, so the weight holds")
+    func onTargetHolds() throws {
+        let s = try #require(ProgressionHintEngine.plannedWeight(
+            previousSets: [set(100, 8, 2)], exerciseName: "Back Squat", targetReps: 8, targetRIR: 2, unit: .kg))
+        #expect(s.direction == .same)
+        #expect(s.weightKg == 100)
+    }
+
+    @Test("fewer target reps ask for a heavier weight")
+    func fewerRepsHeavier() throws {
+        let s = try #require(ProgressionHintEngine.plannedWeight(
+            previousSets: [set(100, 8, 2)], exerciseName: "Back Squat", targetReps: 5, targetRIR: 2, unit: .kg))
+        #expect(s.weightKg > 100)
+    }
+
+    @Test("a deload target (higher RIR) is lighter")
+    func deloadLighter() throws {
+        let s = try #require(ProgressionHintEngine.plannedWeight(
+            previousSets: [set(100, 8, 2)], exerciseName: "Back Squat", targetReps: 8, targetRIR: 4, unit: .kg))
+        #expect(s.weightKg < 100)
+    }
+
+    @Test("the change is capped and the result is rounded to a plate step")
+    func cappedAndRounded() throws {
+        let s = try #require(ProgressionHintEngine.plannedWeight(
+            previousSets: [set(100, 3, 4)], exerciseName: "Back Squat", targetReps: 3, targetRIR: 0, unit: .kg))
+        #expect(s.weightKg <= 115)
+        #expect(s.weightKg.truncatingRemainder(dividingBy: 2.5) == 0)
+    }
+
+    @Test("no history or no target gives no suggestion")
+    func noData() {
+        #expect(ProgressionHintEngine.plannedWeight(previousSets: [], exerciseName: "Back Squat", targetReps: 8, targetRIR: 2, unit: .kg) == nil)
+        #expect(ProgressionHintEngine.plannedWeight(previousSets: [set(100, 8, 2)], exerciseName: "Back Squat", targetReps: 0, targetRIR: 2, unit: .kg) == nil)
     }
 }

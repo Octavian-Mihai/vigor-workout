@@ -77,6 +77,11 @@ struct HomeView: View {
                         TrainingCoachView()
 
                         VStack(alignment: .leading, spacing: 16) {
+                            if let program = programs.first(where: \.isActive),
+                               let pending = BlockReviewState.pending(program: program, sessions: sessions) {
+                                BlockReviewCard(program: program, pending: pending)
+                            }
+
                             if let program = programs.first(where: \.isActive), let day = nextDay {
                                 NextWorkoutCard(program: program, day: day) {
                                     sessionStore.start(program: program, programDay: day)

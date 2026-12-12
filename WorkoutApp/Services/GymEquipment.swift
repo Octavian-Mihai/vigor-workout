@@ -2,7 +2,7 @@ import Foundation
 
 /// Things a gym can have. Used to filter generated programs for a home gym.
 /// A commercial gym is treated as having all of it.
-enum GymEquipment: String, CaseIterable, Identifiable, Hashable {
+enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
     // Free weights
     case barbell, dumbbells, trapBar, kettlebell, landmine
     // Racks, benches and bars
