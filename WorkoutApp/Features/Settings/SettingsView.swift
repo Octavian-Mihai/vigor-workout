@@ -217,26 +217,6 @@ struct SettingsView: View {
                     }
                 }
 
-                Section {
-                    let marks = LaunchMetrics.saved()
-                    if marks.isEmpty {
-                        Text("No launch recorded yet.").foregroundStyle(.secondary)
-                    } else {
-                        ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-                            HStack {
-                                Text(mark.name)
-                                Spacer()
-                                Text("\(mark.ms) ms").foregroundStyle(.secondary).monospacedDigit()
-                            }
-                            .font(.footnote)
-                        }
-                    }
-                } header: {
-                    Text("Launch timing")
-                } footer: {
-                    Text("Milliseconds from when iOS started the app. \"app init\" is time iOS spent loading it before VIGOR code ran; \"home appeared\" is when the Home screen showed. Force-quit and reopen to record a fresh launch.")
-                }
-
                 Section("About") {
                     Button {
                         tour.start()

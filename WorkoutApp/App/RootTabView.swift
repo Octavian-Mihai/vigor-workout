@@ -23,7 +23,6 @@ struct RootTabView: View {
     }
 
     var body: some View {
-        let _ = LaunchMetrics.mark("root view body")
         TabView(selection: $tour.selectedTab) {
             HomeView()
                 .tabItem { Label("Home", systemImage: "house.fill") }
@@ -67,7 +66,6 @@ struct RootTabView: View {
         .coordinateSpace(name: TourCoordinateSpace.name)
         .modifier(CheckInReminderSync())
         .onAppear {
-            LaunchMetrics.mark("root appeared")
             if !hasSeenAppGuide && !ScreenshotDefaults.isActive && !tour.isActive {
                 tour.start()
             }
@@ -145,11 +143,9 @@ struct RootTabView: View {
             // Let the first screen draw before the slow work (Health queries, widget stats) starts.
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }
-            LaunchMetrics.mark("deferred work start")
             if health.isAvailable {
                 await health.requestAndLoad()
             }
-            LaunchMetrics.mark("health loaded")
             refreshWidgetSnapshot()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -200,7 +196,6 @@ struct RootTabView: View {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
             writeWidgetSnapshot()
-            LaunchMetrics.mark("widget snapshot written")
         }
     }
 

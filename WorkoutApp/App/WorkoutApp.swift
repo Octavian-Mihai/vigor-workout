@@ -28,10 +28,8 @@ struct WorkoutApp: App {
     @State private var appTheme: AppTheme
 
     init() {
-        LaunchMetrics.mark("app init")
         ScreenshotDefaults.apply()
         _appTheme = State(initialValue: AppTheme())
-        LaunchMetrics.mark("theme ready")
     }
 
     var body: some Scene {
