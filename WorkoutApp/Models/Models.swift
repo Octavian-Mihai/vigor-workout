@@ -28,6 +28,14 @@ final class Program {
     var periodizationJSON: String = ""
     /// When the current training block began. Weeks are counted from here.
     var blockStartDate: Date? = nil
+    /// Which block of this program is running (1 for the first).
+    var blockNumber: Int = 1
+    /// When the block before this one started, kept so its review can still be shown after the program rolls over.
+    var previousBlockStart: Date? = nil
+    /// Highest block number whose end-of-block review was shown or skipped.
+    var reviewedBlock: Int = 0
+    /// JSON of the `GeneratorInputs` this program was generated from; empty for hand-built or imported programs.
+    var generatorInputsJSON: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \ProgramDay.program)
     var days: [ProgramDay]
@@ -42,6 +50,20 @@ final class Program {
 
     var orderedDays: [ProgramDay] {
         days.sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    var generatorInputs: GeneratorInputs? {
+        get {
+            guard !generatorInputsJSON.isEmpty, let data = generatorInputsJSON.data(using: .utf8) else { return nil }
+            return try? JSONDecoder().decode(GeneratorInputs.self, from: data)
+        }
+        set {
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else {
+                generatorInputsJSON = ""
+                return
+            }
+            generatorInputsJSON = String(data: data, encoding: .utf8) ?? ""
+        }
     }
 
     var plan: PeriodizationPlan? {
@@ -186,6 +208,8 @@ final class SetLog {
     var reps: Int
     var rir: Int
     var targetReps: Int?
+    /// The program's RIR target for this set, when it came from a periodized plan.
+    var targetRIR: Int? = nil
     var timestamp: Date
     var supersetGroupID: UUID? = nil
     var session: WorkoutSession?
@@ -198,6 +222,7 @@ final class SetLog {
         reps: Int,
         rir: Int,
         targetReps: Int? = nil,
+        targetRIR: Int? = nil,
         timestamp: Date = Date(),
         supersetGroupID: UUID? = nil
     ) {
@@ -208,6 +233,7 @@ final class SetLog {
         self.reps = reps
         self.rir = rir
         self.targetReps = targetReps
+        self.targetRIR = targetRIR
         self.timestamp = timestamp
         self.supersetGroupID = supersetGroupID
     }

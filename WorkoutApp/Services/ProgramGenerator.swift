@@ -3,12 +3,12 @@ import SwiftData
 
 // MARK: - Inputs
 
-enum GeneratorGoal: String, CaseIterable, Identifiable {
+enum GeneratorGoal: String, CaseIterable, Identifiable, Codable {
     case hypertrophy, strength, both
     var id: String { rawValue }
 }
 
-enum GeneratorSplit: String, CaseIterable, Identifiable {
+enum GeneratorSplit: String, CaseIterable, Identifiable, Codable {
     case auto, fullBody, upperLower, upperLowerFull, pushPullLegs
     /// Chest & Back, Shoulders & Arms, Legs.
     case chestBackArmsLegs
@@ -17,22 +17,22 @@ enum GeneratorSplit: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum GymType: String, CaseIterable, Identifiable {
+enum GymType: String, CaseIterable, Identifiable, Codable {
     case commercial, home
     var id: String { rawValue }
 }
 
-enum GeneratorExperience: String, CaseIterable, Identifiable {
+enum GeneratorExperience: String, CaseIterable, Identifiable, Codable {
     case beginner, intermediate, advanced
     var id: String { rawValue }
 }
 
-enum RepProgression: String, CaseIterable, Identifiable {
+enum RepProgression: String, CaseIterable, Identifiable, Codable {
     case auto, staticReps, linear, reverseLinear, undulating
     var id: String { rawValue }
 }
 
-enum RIRProgression: String, CaseIterable, Identifiable {
+enum RIRProgression: String, CaseIterable, Identifiable, Codable {
     /// Recommended: start easier and get closer to failure as the block goes on.
     case auto
     case staticRIR
@@ -41,11 +41,11 @@ enum RIRProgression: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum MusclePriority: Int, CaseIterable {
+enum MusclePriority: Int, CaseIterable, Codable {
     case less = -1, normal = 0, more = 1
 }
 
-struct GeneratorInputs: Equatable {
+struct GeneratorInputs: Equatable, Codable {
     var name = "My Program"
     var goal: GeneratorGoal = .both
     var daysPerWeek = 3
@@ -70,6 +70,8 @@ struct GeneratorInputs: Equatable {
     var compoundShare: Double? = nil
     /// Advanced. nil = recommended for experience.
     var workingWeeks: Int? = nil
+    /// Exercise ids to pick last, so the next block can bring in different movements. Not saved with the program.
+    var avoidExerciseIDs: Set<String> = []
 }
 
 // MARK: - Output
@@ -176,6 +178,7 @@ enum ProgramGenerator {
         let byID = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
 
         var usage: [String: Int] = [:]
+        for id in inputs.avoidExerciseIDs { usage[id] = 1 }
         var occurrences: [DayKind: Int] = [:]
         var built: [GeneratedDay] = []
 
@@ -535,7 +538,9 @@ enum ProgramGenerator {
         _ generated: GeneratedProgram,
         context: ModelContext,
         existingPrograms: [Program],
-        makeActive: Bool = true
+        makeActive: Bool = true,
+        inputs: GeneratorInputs? = nil,
+        blockNumber: Int = 1
     ) -> Program {
         if makeActive {
             for item in existingPrograms where item.isActive { item.isActive = false }
@@ -552,6 +557,11 @@ enum ProgramGenerator {
         let program = Program(name: name, isActive: makeActive)
         program.plan = generated.plan
         program.blockStartDate = Date()
+        program.blockNumber = blockNumber
+        if var saved = inputs {
+            saved.avoidExerciseIDs = []
+            program.generatorInputs = saved
+        }
         context.insert(program)
 
         for (dayIndex, day) in generated.days.enumerated() {

@@ -88,6 +88,7 @@ enum WorkoutSaver {
                     reps: set.reps,
                     rir: set.rir,
                     targetReps: exercise.targetReps,
+                    targetRIR: exercise.targetRIR,
                     timestamp: set.loggedAt
                 )
                 log.session = session
@@ -167,7 +168,7 @@ final class ActiveSessionStore: ObservableObject {
         let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>())) ?? []
         guard var week = PeriodizationResolver.currentWeek(program: program, sessions: sessions) else { return nil }
         if week.isBlockComplete {
-            program.blockStartDate = Date()
+            NextBlockPlanner.rollOver(program)
             week = PeriodizationResolver.currentWeek(program: program, sessions: sessions) ?? week
         }
         return week

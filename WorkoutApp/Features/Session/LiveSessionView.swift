@@ -466,9 +466,19 @@ final class SessionController: ObservableObject {
                     draft.repsText = "\(last.reps)"
                     draft.rir = last.rir
                 }
-                // The recommendation wins for reps and RIR; weight still comes from last time.
+                // The recommendation wins for reps and RIR; weight comes from how last time went.
                 if let target = exercise.targetReps, target > 0 { draft.repsText = "\(target)" }
                 if let rir = exercise.targetRIR { draft.rir = rir }
+                if let target = exercise.targetReps, let rir = exercise.targetRIR,
+                   let suggestion = ProgressionHintEngine.plannedWeight(
+                       previousSets: previousSets,
+                       exerciseName: exercise.name,
+                       targetReps: target,
+                       targetRIR: rir,
+                       unit: unit
+                   ) {
+                    draft.weightText = unit.formatNumber(suggestion.weightKg)
+                }
             }
             draft.didSeed = true
         }
@@ -1140,6 +1150,7 @@ struct SessionExerciseCard: View {
     var onDeleteSet: (UUID) -> Void
 
     @State private var showHistory = false
+    @State private var showSuggestionWhy = false
     @State private var showDetails = false
     @State private var showVBT = false
     @State private var showSwapPicker = false
@@ -1186,6 +1197,19 @@ struct SessionExerciseCard: View {
         controller.showSuggestion(for: exercise.id)
     }
 
+    /// First-set weight worked out from last session's reps and RIR against this week's target.
+    /// Only for planned exercises, and only until the first set is logged.
+    private var plannedSuggestion: PlannedWeightSuggestion? {
+        guard live.logged.isEmpty, let reps = live.targetReps, let rir = live.targetRIR else { return nil }
+        return ProgressionHintEngine.plannedWeight(
+            previousSets: previousSets,
+            exerciseName: live.name,
+            targetReps: reps,
+            targetRIR: rir,
+            unit: unit
+        )
+    }
+
     /// "5 sets of 7 reps · RIR 3"
     private func targetSummary(sets: Int, reps: Int?, rir: Int?) -> String {
         var text = "\(sets) \(sets == 1 ? "set" : "sets")"
@@ -1212,6 +1236,23 @@ struct SessionExerciseCard: View {
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                    if let suggestion = plannedSuggestion {
+                        Button {
+                            withAnimation(.snappy(duration: 0.2)) { showSuggestionWhy.toggle() }
+                        } label: {
+                            Text(suggestion.headline)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(accent)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .buttonStyle(.plain)
+                        if showSuggestionWhy {
+                            Text(suggestion.detail)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 Spacer(minLength: 4)
                 Text("\(live.logged.count) out of \(live.targetSets) sets done")

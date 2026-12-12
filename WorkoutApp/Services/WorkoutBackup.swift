@@ -82,6 +82,7 @@ struct SetBackup: Codable, Equatable {
     var reps: Int
     var rir: Int
     var targetReps: Int?
+    var targetRIR: Int?
     var timestamp: Date
 }
 
@@ -237,6 +238,7 @@ enum WorkoutBackupService {
                             reps: log.reps,
                             rir: log.rir,
                             targetReps: log.targetReps,
+                            targetRIR: log.targetRIR,
                             timestamp: log.timestamp
                         )
                     }
@@ -365,6 +367,7 @@ enum WorkoutBackupService {
                     reps: log.reps,
                     rir: log.rir,
                     targetReps: log.targetReps,
+                    targetRIR: log.targetRIR,
                     timestamp: log.timestamp
                 )
                 set.session = model
