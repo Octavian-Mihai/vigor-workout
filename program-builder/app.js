@@ -13,6 +13,9 @@ import {
   resolvedCompoundShare,
   workingWeeks,
   weekLabel,
+  planForExisting,
+  inferRole,
+  defaultRirPlanInputs,
 } from "./generator.js";
 
 const STORAGE_KEY = "program-builder:draft";
@@ -246,6 +249,11 @@ const els = {
   filterCategory: document.getElementById("filter-category"),
   filterEquipment: document.getElementById("filter-equipment"),
   filterMuscle: document.getElementById("filter-muscle"),
+  importRirBtn: document.getElementById("import-rir-btn"),
+  rirBtn: document.getElementById("rir-btn"),
+  rirPlan: document.getElementById("rirplan"),
+  rirPlanClose: document.getElementById("rirplan-close"),
+  rirPlanBody: document.getElementById("rirplan-body"),
   generateBtn: document.getElementById("generate-btn"),
   generator: document.getElementById("generator"),
   generatorClose: document.getElementById("generator-close"),
@@ -579,6 +587,7 @@ function render() {
   els.programName.value = state.name;
   els.dayCount.textContent = String(state.days.length);
   els.exportBtn.disabled = !canExport();
+    els.rirBtn.disabled = state.days.every((day) => day.exercises.length === 0);
   els.exportBtn.title = canExport()
     ? "Download ProgramTemplateFile JSON"
     : "Add a program name and at least one day to export";
@@ -1388,6 +1397,127 @@ function bindGenerator() {
   });
 }
 
+// MARK: add an RIR plan to the current program
+
+let rirInputs = defaultRirPlanInputs();
+
+// The current program's exercises in the shape the plan builder expects.
+function rirPlanDays() {
+  return state.days.map((day) => ({
+    exercises: day.exercises.map((item) => ({
+      slotID: item.slotID || (item.slotID = crypto.randomUUID()),
+      role: inferRole(item.primaryMuscles, item.equipment),
+      sets: Number(item.targetSets) > 0 ? Number(item.targetSets) : DEFAULT_SETS,
+      reps: Number(item.targetReps) > 0 ? Number(item.targetReps) : DEFAULT_REPS,
+    })),
+  }));
+}
+
+function rirPlanPreview() {
+  const days = rirPlanDays();
+  const plan = planForExisting(days, rirInputs);
+  const first = state.days.flatMap((day) => day.exercises)[0];
+  const rows = first
+    ? plan.targets[first.slotID]
+        .map((w, i) => `<tr class="${plan.deloadWeek === i + 1 ? "deload" : ""}"><th scope="row">${weekLabel(plan, i)}</th><td>${w.sets} sets of ${w.reps}</td><td>RIR ${w.rir}</td></tr>`)
+        .join("")
+    : "";
+  return { plan, first, rows };
+}
+
+function renderRirPlanForm() {
+  const g = rirInputs;
+  const scroll = els.rirPlanBody.scrollTop;
+  const sel = (id, list, value) =>
+    `<select id="${id}">${list.map((o) => `<option value="${o.id}" ${String(o.id) === String(value) ? "selected" : ""}>${escapeHTML(o.title)}</option>`).join("")}</select>`;
+  const weeksFor = workingWeeks({ experience: g.experience, workingWeeks: null });
+  const weekOptions = [{ id: "", title: `Recommended (${weeksFor} weeks)` }, ...[3, 4, 5, 6, 8].map((n) => ({ id: n, title: `${n} weeks` }))];
+  const repOptions = [{ id: "keep", title: "Keep my reps the same every week" }, ...REP_STYLES.filter((o) => o.id !== "auto" && o.id !== "staticReps")];
+  const { plan, first, rows } = rirPlanPreview();
+  const exerciseCount = state.days.reduce((total, day) => total + day.exercises.length, 0);
+  els.rirPlanBody.innerHTML = `
+    <form id="rirplan-form" class="generator-form" autocomplete="off">
+      <section><h3>How long have you been training?</h3><p class="muted">This sets how close to failure the sets start and finish.</p><div class="option-grid">${optionCards("rirExperience", EXPERIENCE, g.experience)}</div></section>
+      <section><h3>RIR across the block</h3><p class="muted">RIR is reps in reserve: how many more reps you could have done. RIR 3 means three more.</p>${sel("rir-style", RIR_STYLES, g.rirProgression)}</section>
+      <section><h3>Change reps across the block?</h3>${sel("rir-reps", repOptions, g.repProgression)}</section>
+      <section><h3>Block length</h3>${sel("rir-weeks", weekOptions, g.workingWeeks ?? "")}
+        <label class="check"><input type="checkbox" id="rir-deload" ${g.includeDeload ? "checked" : ""} /> Finish with a deload week</label></section>
+      <section class="rir-preview"><h3>Preview</h3>
+        <p class="muted">${exerciseCount} exercises · ${plan.weeks}-week block${plan.deloadWeek ? " with a deload" : ""}</p>
+        ${first ? `<h4>${escapeHTML(first.name)}</h4><table class="plan-table simple"><tbody>${rows}</tbody></table>` : ""}
+      </section>
+      <div class="generator-actions sticky"><span class="muted">Replaces any plan this program already has.</span><button type="submit" class="btn btn-primary">Add RIR plan</button></div>
+    </form>`;
+  els.rirPlanBody.scrollTop = scroll;
+}
+
+function openRirPlan() {
+  if (state.days.every((day) => day.exercises.length === 0)) {
+    showToast("Add exercises first");
+    return;
+  }
+  rirInputs = defaultRirPlanInputs();
+  renderRirPlanForm();
+  els.rirPlan.classList.remove("hidden");
+  document.body.classList.add("modal-open");
+}
+
+function closeRirPlan() {
+  els.rirPlan.classList.add("hidden");
+  document.body.classList.remove("modal-open");
+}
+
+function applyRirPlan() {
+  const days = rirPlanDays();
+  const plan = planForExisting(days, rirInputs);
+  state.periodization = plan;
+  for (const day of state.days) {
+    for (const item of day.exercises) {
+      const week1 = plan.targets[item.slotID]?.[0];
+      if (!week1) continue;
+      item.targetSets = week1.sets;
+      item.targetReps = week1.reps;
+    }
+  }
+  persist();
+  render();
+  closeRirPlan();
+  showToast("Added RIR plan");
+}
+
+function bindRirPlan() {
+  els.rirBtn.addEventListener("click", openRirPlan);
+  els.rirPlanClose.addEventListener("click", closeRirPlan);
+  els.rirPlan.addEventListener("click", (event) => {
+    if (event.target === els.rirPlan) closeRirPlan();
+  });
+  const body = els.rirPlanBody;
+  body.addEventListener("change", (event) => {
+    const t = event.target;
+    if (t.name === "rirExperience") rirInputs.experience = t.value;
+    else if (t.id === "rir-style") rirInputs.rirProgression = t.value;
+    else if (t.id === "rir-reps") rirInputs.repProgression = t.value;
+    else if (t.id === "rir-weeks") rirInputs.workingWeeks = t.value === "" ? null : Number(t.value);
+    else if (t.id === "rir-deload") rirInputs.includeDeload = t.checked;
+    else return;
+    renderRirPlanForm();
+  });
+  body.addEventListener("submit", (event) => {
+    event.preventDefault();
+    applyRirPlan();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !els.rirPlan.classList.contains("hidden")) closeRirPlan();
+  });
+  // Import a plan file, then go straight to the questions.
+  els.importRirBtn.addEventListener("click", () => {
+    importThenRir = true;
+    els.importFile.click();
+  });
+}
+
+let importThenRir = false;
+
 function bindListDrag(list, onDrop) {
   let dragEl = null;
   list.addEventListener("mousedown", (event) => {
@@ -1698,6 +1828,7 @@ async function init() {
     state.name = els.programName.value;
     persist();
     els.exportBtn.disabled = !canExport();
+    els.rirBtn.disabled = state.days.every((day) => day.exercises.length === 0);
     els.exportBtn.title = canExport()
       ? "Download ProgramTemplateFile JSON"
       : "Add a program name and at least one day to export";
@@ -1812,13 +1943,20 @@ async function init() {
 
   bindGenerator();
   els.exportBtn.addEventListener("click", downloadExport);
-  els.importBtn.addEventListener("click", () => els.importFile.click());
+  bindRirPlan();
+  els.importBtn.addEventListener("click", () => {
+    importThenRir = false;
+    els.importFile.click();
+  });
   els.importFile.addEventListener("change", async () => {
     const file = els.importFile.files[0];
     els.importFile.value = "";
+    const wantsRir = importThenRir;
+    importThenRir = false;
     if (!file) return;
     try {
       importTemplate(await file.text());
+      if (wantsRir) openRirPlan();
     } catch (error) {
       showToast(error.message || "Could not import JSON");
     }

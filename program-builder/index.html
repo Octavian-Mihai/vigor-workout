@@ -16,6 +16,8 @@
       <div class="header-actions">
         <button id="generate-btn" type="button" class="btn btn-accent">Smart Generation</button>
         <button id="import-btn" type="button" class="btn">Import JSON</button>
+        <button id="import-rir-btn" type="button" class="btn">Import plan + RIR</button>
+        <button id="rir-btn" type="button" class="btn" disabled>Add RIR plan</button>
         <button id="export-btn" type="button" class="btn btn-primary" disabled>Export JSON</button>
       </div>
     </header>
@@ -107,6 +109,19 @@
           <button id="generator-close" type="button" class="btn btn-ghost" aria-label="Close">Close</button>
         </div>
         <div id="generator-body" class="generator-body"></div>
+      </div>
+    </div>
+
+    <div id="rirplan" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rirplan-title">
+      <div class="picker-sheet generator-sheet">
+        <div class="picker-header">
+          <div>
+            <h2 id="rirplan-title">Add an RIR plan</h2>
+            <p class="muted">Your exercises, sets and reps stay as they are. Answer a few questions and each exercise gets a week-by-week RIR target.</p>
+          </div>
+          <button id="rirplan-close" type="button" class="btn btn-ghost" aria-label="Close">Close</button>
+        </div>
+        <div id="rirplan-body" class="generator-body"></div>
       </div>
     </div>
 

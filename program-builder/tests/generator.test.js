@@ -126,3 +126,47 @@ describe("Smart Generation", () => {
     expect(exported.program.periodization.targets[removed.slotID]).toBeUndefined();
   });
 });
+
+import { planForExisting, inferRole, defaultRirPlanInputs } from "../generator.js";
+
+describe("planForExisting (add an RIR plan to an imported program)", () => {
+  const days = [{ exercises: [
+    { slotID: "a", role: "compound", sets: 4, reps: 6 },
+    { slotID: "b", role: "isolation", sets: 3, reps: 12 },
+  ] }];
+
+  it("keeps sets and reps and adds RIR, with a deload week", () => {
+    const plan = planForExisting(days, { experience: "advanced", workingWeeks: 6 });
+    expect(plan.weeks).toBe(7);
+    expect(plan.deloadWeek).toBe(7);
+    for (const week of plan.targets.a.slice(0, 6)) {
+      expect(week.sets).toBe(4);
+      expect(week.reps).toBe(6);
+      expect(week.rir).toBeGreaterThanOrEqual(0);
+    }
+    expect(plan.targets.a[6].rir).toBe(4);
+    // Advanced, 3-set isolation would normally get a set ramp; keeping the program's sets means it doesn't.
+    expect(plan.targets.b.slice(0, 6).every((week) => week.sets === 3)).toBe(true);
+  });
+
+  it("RIR starts easier and ends closer to failure by default", () => {
+    const plan = planForExisting(days, { experience: "intermediate", workingWeeks: 5 });
+    const rirs = plan.targets.a.slice(0, 5).map((week) => week.rir);
+    expect(rirs[0]).toBeGreaterThan(rirs[4]);
+  });
+
+  it("can change reps across the block when asked, otherwise leaves them", () => {
+    const keep = planForExisting(days, { workingWeeks: 4 });
+    expect(new Set(keep.targets.a.slice(0, 4).map((week) => week.reps)).size).toBe(1);
+    const linear = planForExisting(days, { workingWeeks: 4, repProgression: "linear" });
+    expect(new Set(linear.targets.a.slice(0, 4).map((week) => week.reps)).size).toBeGreaterThan(1);
+  });
+
+  it("no deload when turned off, and roles come from muscles and equipment", () => {
+    expect(planForExisting(days, { includeDeload: false, workingWeeks: 4 }).deloadWeek).toBeNull();
+    expect(inferRole(["Chest", "Triceps"], "machine")).toBe("compound");
+    expect(inferRole(["Biceps"], "dumbbell")).toBe("isolation");
+    expect(inferRole(["Biceps"], "barbell")).toBe("compound");
+    expect(defaultRirPlanInputs().repProgression).toBe("keep");
+  });
+});
