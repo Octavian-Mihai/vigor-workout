@@ -935,7 +935,12 @@ body.modal-open { overflow: hidden; }
 .check { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; }
 .focus-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 28px; }
 .focus-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
-.advanced summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+.adv-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; text-align: left;
+  font: inherit; font-weight: 600; color: inherit; background: none; border: 0; cursor: pointer;
+}
+.advanced #adv-body { margin-top: 10px; }
+.advanced #adv-body[hidden] { display: none; }
 .adv-block { padding: 12px 0; border-top: 1px solid var(--border, rgba(255,255,255,.12)); }
 .generator-form select, .generator-form input[type="text"] { max-width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--pane-raised); }
 .generator-form input[type="text"] { width: 100%; }
