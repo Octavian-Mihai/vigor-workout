@@ -7,6 +7,11 @@ private func setProgressText(_ state: RestTimerAttributes.ContentState) -> Strin
     return "Set \(min(state.setsCompleted + 1, state.targetSets)) of \(state.targetSets)"
 }
 
+/// Rest ended: the app marked it, or the system flagged the activity stale at the end time.
+private func isRestOver(_ context: ActivityViewContext<RestTimerAttributes>) -> Bool {
+    context.state.isOvertime || context.isStale
+}
+
 struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
@@ -28,9 +33,15 @@ struct RestTimerLiveActivity: Widget {
                     .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(timerInterval: Date()...context.state.restEndDate, countsDown: true)
-                    .font(.title2.monospacedDigit().weight(.bold))
-                    .multilineTextAlignment(.trailing)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(context.state.restEndDate, style: .timer)
+                        .font(.title2.monospacedDigit().weight(.bold))
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(isRestOver(context) ? Color.green : Color.primary)
+                    Text(isRestOver(context) ? "Rest over, counting up" : "Rest")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(16)
         } dynamicIsland: { context in
@@ -40,8 +51,9 @@ struct RestTimerLiveActivity: Widget {
                         .font(.title3)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(timerInterval: Date()...context.state.restEndDate, countsDown: true)
+                    Text(context.state.restEndDate, style: .timer)
                         .font(.title3.monospacedDigit().weight(.bold))
+                        .foregroundStyle(isRestOver(context) ? Color.green : Color.primary)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.attributes.sessionLabel)
@@ -65,9 +77,9 @@ struct RestTimerLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "timer")
             } compactTrailing: {
-                Text(timerInterval: Date()...context.state.restEndDate, countsDown: true)
+                Text(context.state.restEndDate, style: .timer)
                     .font(.caption.monospacedDigit().weight(.semibold))
-                    .frame(width: 36)
+                    .frame(width: 44)
             } minimal: {
                 Image(systemName: "timer")
             }

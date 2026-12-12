@@ -4,6 +4,13 @@ import UserNotifications
 
 enum RestTimerSettings {
     static let notificationsKey = "restTimerNotifications"
+    static let adaptiveKey = "adaptiveRest"
+    /// How long the timer keeps counting up after rest ends before it gives up.
+    static let maxOvertime: TimeInterval = 15 * 60
+
+    static var adaptiveEnabled: Bool {
+        UserDefaults.standard.object(forKey: adaptiveKey) as? Bool ?? true
+    }
 }
 
 @MainActor
@@ -13,6 +20,8 @@ final class RestTimerService: ObservableObject {
     @Published private(set) var restEndDate: Date?
     @Published private(set) var restDuration: Int = 90
     @Published private(set) var exerciseName: String?
+    /// True once the countdown reached zero; the timer then counts up until the next set or a reset.
+    @Published private(set) var restFinished = false
 
     private var activity: Activity<RestTimerAttributes>?
     private var didRequestNotificationPermission = false
@@ -39,6 +48,7 @@ final class RestTimerService: ObservableObject {
         targetSets: Int = 0
     ) {
         restDuration = duration
+        restFinished = false
         self.exerciseName = exerciseName
         self.setsCompleted = setsCompleted
         self.targetSets = targetSets
@@ -47,19 +57,31 @@ final class RestTimerService: ObservableObject {
         startOrUpdateLiveActivity(sessionLabel: sessionLabel, exerciseName: exerciseName ?? "Rest")
     }
 
+    func overtimeSeconds(now: Date = Date()) -> Int {
+        guard let restEndDate else { return 0 }
+        return max(0, Int(now.timeIntervalSince(restEndDate)))
+    }
+
     func resetRest() {
+        restFinished = false
         restEndDate = nil
         exerciseName = nil
         cancelNotification()
         endLiveActivity()
     }
 
+    /// Returns true exactly once, when the countdown crosses zero. The timer then keeps counting up
+    /// (see `overtimeSeconds`) and is cleared after `RestTimerSettings.maxOvertime`.
     func syncFromWallClock(now: Date = Date()) -> Bool {
         guard let restEndDate else { return false }
         if restEndDate.timeIntervalSince(now) <= 0 {
-            self.restEndDate = nil
-            cancelNotification()
-            endLiveActivity()
+            if now.timeIntervalSince(restEndDate) > RestTimerSettings.maxOvertime {
+                resetRest()
+                return false
+            }
+            guard !restFinished else { return false }
+            restFinished = true
+            updateLiveActivity(exerciseName: exerciseName ?? "Rest")
             return true
         }
         updateLiveActivity(exerciseName: exerciseName ?? "Rest")
@@ -108,7 +130,8 @@ final class RestTimerService: ObservableObject {
             restEndDate: restEndDate,
             exerciseName: exerciseName,
             setsCompleted: setsCompleted,
-            targetSets: targetSets
+            targetSets: targetSets,
+            isOvertime: false
         )
         if let activity {
             Task { await activity.update(ActivityContent(state: state, staleDate: restEndDate)) }
@@ -133,7 +156,8 @@ final class RestTimerService: ObservableObject {
             restEndDate: restEndDate,
             exerciseName: exerciseName,
             setsCompleted: setsCompleted,
-            targetSets: targetSets
+            targetSets: targetSets,
+            isOvertime: restFinished
         )
         Task { await activity.update(ActivityContent(state: state, staleDate: restEndDate)) }
     }
@@ -144,7 +168,8 @@ final class RestTimerService: ObservableObject {
             restEndDate: Date(),
             exerciseName: exerciseName ?? "Rest",
             setsCompleted: setsCompleted,
-            targetSets: targetSets
+            targetSets: targetSets,
+            isOvertime: false
         )
         Task {
             await activity.end(ActivityContent(state: finalState, staleDate: nil), dismissalPolicy: .immediate)

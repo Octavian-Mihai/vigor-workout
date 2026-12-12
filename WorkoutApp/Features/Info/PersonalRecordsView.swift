@@ -22,11 +22,54 @@ struct PersonalRecordsView: View {
                 ForEach(records) { record in
                     liftCard(record)
                 }
+
+                historySection
             }
             .padding(16)
         }
         .background(theme.groupedBackground.ignoresSafeArea())
         .compactNavigationTitle("Personal records")
+    }
+
+    private var history: [PRHistoryLift] {
+        PRHistory.lifts(sessions: sessions)
+    }
+
+    @ViewBuilder
+    private var historySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Record history")
+                .font(.headline)
+            if history.isEmpty {
+                Text("Records show up here once a lift has a few sessions behind it. The first sessions just set your baseline.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(history) { lift in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(lift.exerciseName)
+                            .font(.subheadline.weight(.semibold))
+                        ForEach(lift.records.prefix(6)) { record in
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(Formatters.shortDate.string(from: record.date))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 84, alignment: .leading)
+                                Text("\(unit.formatNumber(record.weightKg)) \(unit.rawValue) × \(record.reps)")
+                                    .font(.caption.monospacedDigit())
+                                Spacer()
+                                Text("e1RM \(unit.formatNumber(record.e1RMKg, decimals: 1))")
+                                    .font(.caption.weight(.semibold).monospacedDigit())
+                            }
+                        }
+                    }
+                    if lift.id != history.last?.id { Divider() }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .opaqueCard()
     }
 
     private func liftCard(_ record: LiftPersonalRecord) -> some View {

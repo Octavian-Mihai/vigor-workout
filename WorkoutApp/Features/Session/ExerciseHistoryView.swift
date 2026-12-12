@@ -125,6 +125,9 @@ struct ExerciseHistoryView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(Formatters.shortDate.string(from: session.startDate))
                             .font(.subheadline.weight(.semibold))
+                        ForEach(Array(session.warmups(for: exerciseName).enumerated()), id: \.offset) { _, warmup in
+                            WarmupHistoryRow(warmup: warmup, unit: unit)
+                        }
                         ForEach(Array(sets.enumerated()), id: \.offset) { index, set in
                             HStack(spacing: 6) {
                                 Text("Set \(index + 1)")

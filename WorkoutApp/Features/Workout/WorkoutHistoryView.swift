@@ -207,6 +207,9 @@ struct WorkoutSessionDetailView: View {
                                 Text("Top \(unit.format(exercise.topSetWeightKg)) × \(exercise.topSetReps)")
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(accent)
+                                ForEach(Array(session.warmups(for: exercise.name).enumerated()), id: \.offset) { _, warmup in
+                                    WarmupHistoryRow(warmup: warmup, unit: unit)
+                                }
                                 ForEach(exercise.sets) { set in
                                     HStack(spacing: 8) {
                                         Text("\(set.id + 1)")
@@ -275,5 +278,26 @@ struct WorkoutSessionDetailView: View {
                 .monospacedDigit()
         }
         .font(.subheadline)
+    }
+}
+
+/// A ticked warm-up shown in history. Marked W and never counted as a working set.
+struct WarmupHistoryRow: View {
+    let warmup: WarmupLog
+    let unit: WeightUnit
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("W")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 16, alignment: .trailing)
+            Text("\(unit.format(warmup.weightKg)) × \(warmup.reps)")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Text("warm-up")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
     }
 }
