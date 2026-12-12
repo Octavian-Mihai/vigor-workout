@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		326822679F074ED2873DF871 /* LaunchMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA497AE8AC6A3B774D271C17 /* LaunchMetrics.swift */; };
 		C6F87607E5F6FFCEDE6D71B5 /* GymEquipment.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB81ACBAA3F34634B1C3E46F /* GymEquipment.swift */; };
 		0126B85EECC64319AB90AEC1 /* CustomExercisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7963774C6CCC3129D3129F2C /* CustomExercisesView.swift */; };
 		0439670D598EB087C65C1C5B /* ProgramListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E870781319990B4023EBB2EA /* ProgramListView.swift */; };
@@ -186,6 +187,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		FA497AE8AC6A3B774D271C17 /* LaunchMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchMetrics.swift; sourceTree = "<group>"; };
 		DB81ACBAA3F34634B1C3E46F /* GymEquipment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymEquipment.swift; sourceTree = "<group>"; };
 		00E4EB5C27A86B9434FB5B96 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0662255441A822F38E051DE0 /* ExercisePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePreviewSheet.swift; sourceTree = "<group>"; };
@@ -362,6 +364,7 @@
 				FDA53125E3A467133F20780B /* ExerciseSubmissionService.swift */,
 				B20721E9FB4B4B4F36A718A9 /* HealthKitService.swift */,
 				A99D54D106959C1FC29CAF35 /* NextWorkoutResolver.swift */,
+				FA497AE8AC6A3B774D271C17 /* LaunchMetrics.swift */,
 				DB81ACBAA3F34634B1C3E46F /* GymEquipment.swift */,
 				C5230B28A88455FE514B83AE /* ProgramGenerator.swift */,
 				111CF2ABFE3B54D7625C2187 /* PersonalRecordTracker.swift */,
@@ -963,6 +966,7 @@
 				39B341989C02D5D1967F7DCA /* PeriodizationPlan.swift in Sources */,
 				445CC27D599AD582890650BD /* MuscleFreshnessView.swift in Sources */,
 				E1A0F2E2490F92146B1EE1D7 /* NextWorkoutResolver.swift in Sources */,
+				326822679F074ED2873DF871 /* LaunchMetrics.swift in Sources */,
 				C6F87607E5F6FFCEDE6D71B5 /* GymEquipment.swift in Sources */,
 				50D0854329944390811B2DF4 /* ProgramGenerator.swift in Sources */,
 				34500F985F4F2C08412EA9A0 /* OneRM.swift in Sources */,
