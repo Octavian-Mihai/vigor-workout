@@ -731,7 +731,7 @@ export function makePlan(days, inputs) {
       const rirBase = baseRIR(ex.role, inputs.experience);
       const weeks = [];
       for (let week = 0; week < working; week += 1) {
-        const ramp = inputs.experience !== "beginner" && working >= 5 && week >= working - 2 && ex.sets < 4;
+        const ramp = !inputs.keepSets && inputs.experience !== "beginner" && working >= 5 && week >= working - 2 && ex.sets < 4;
         weeks.push({
           sets: ex.sets + (ramp ? 1 : 0),
           reps: repsForWeek(ex.reps, week, working, repStyle),
@@ -743,6 +743,37 @@ export function makePlan(days, inputs) {
     }
   }
   return { weeks: total, deloadWeek: inputs.includeDeload ? total : null, targets };
+}
+
+// MARK: add an RIR plan to an existing program
+
+export function inferRole(primaryMuscles, equipment) {
+  return (primaryMuscles || []).length >= 2 || equipment === "barbell" ? "compound" : "isolation";
+}
+
+export function defaultRirPlanInputs() {
+  return {
+    experience: "intermediate",
+    rirProgression: "auto",
+    // "keep" leaves the program's own reps alone; otherwise one of the rep styles.
+    repProgression: "keep",
+    includeDeload: true,
+    workingWeeks: null, // null = recommended for experience
+  };
+}
+
+// days: [{ exercises: [{ slotID, role, sets, reps }] }]. Keeps every exercise's sets (no extra set ramp)
+// and, unless asked otherwise, its reps, so the only thing added is the RIR (and optional deload) plan.
+export function planForExisting(days, options) {
+  const o = { ...defaultRirPlanInputs(), ...options };
+  return makePlan(days, {
+    experience: o.experience,
+    rirProgression: o.rirProgression,
+    repProgression: o.repProgression === "keep" ? "staticReps" : o.repProgression,
+    includeDeload: o.includeDeload,
+    workingWeeks: o.workingWeeks,
+    keepSets: true,
+  });
 }
 
 // MARK: entry point
