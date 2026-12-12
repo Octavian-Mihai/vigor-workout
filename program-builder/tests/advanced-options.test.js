@@ -18,7 +18,8 @@ describe("Smart Generation advanced options", () => {
     const body = document.getElementById("generator-body");
     const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 
-    body.querySelector("details.advanced").open = true;
+    body.querySelector("[data-adv-toggle]").click();
+    expect(body.querySelector("#adv-body").hidden).toBe(false);
     const slider = body.querySelector("#gen-share");
     slider.value = "70";
     fire(slider, "input");
@@ -29,17 +30,24 @@ describe("Smart Generation advanced options", () => {
     fire(slider, "input");
     expect(body.querySelector("#gen-share")).toBe(slider);
 
+    // Toggling closes and reopens it.
+    body.querySelector("[data-adv-toggle]").click();
+    expect(body.querySelector("#adv-body").hidden).toBe(true);
+    expect(body.querySelector("[data-adv-toggle]").getAttribute("aria-expanded")).toBe("false");
+    body.querySelector("[data-adv-toggle]").click();
+    expect(body.querySelector("#adv-body").hidden).toBe(false);
+
     // Releasing redraws: the reset button appears and the section stays open.
     fire(slider, "change");
     expect(body.querySelector("[data-share-reset]")).not.toBeNull();
-    expect(body.querySelector("details.advanced").open).toBe(true);
+    expect(body.querySelector("#adv-body").hidden).toBe(false);
 
     for (const [id, value] of [["gen-sets", "4"], ["gen-rep", "reverseLinear"], ["gen-weeks", "6"]]) {
       const el = body.querySelector("#" + id);
       el.value = value;
       fire(el, "change");
       expect(body.querySelector("#" + id).value).toBe(value);
-      expect(body.querySelector("details.advanced").open).toBe(true);
+      expect(body.querySelector("#adv-body").hidden).toBe(false);
     }
 
     body.querySelector('input[name="experience"][value="advanced"]').click();

@@ -1134,9 +1134,11 @@ function repsForWeekPreview(base, week, weeks, style) {
   }
 }
 
+// Kept in state, not read back from the page, so redraws never close it.
+let genAdvancedOpen = false;
+
 function renderGeneratorForm() {
   const g = genInputs;
-  const advancedOpen = els.generatorBody.querySelector("details.advanced")?.open ?? false;
   const scroll = els.generatorBody.scrollTop;
   const share = resolvedCompoundShare(g);
   const recShare = recommendedCompoundShare(g.goal, g.experience);
@@ -1181,8 +1183,11 @@ function renderGeneratorForm() {
       </section>
       <section><h3>Experience</h3><div class="option-grid">${optionCards("experience", EXPERIENCE, g.experience)}</div></section>
       <section><h3>Focus</h3><p class="muted">Give a muscle more or less volume.</p><div class="focus-grid">${focus}</div></section>
-      <details class="advanced">
-        <summary>Advanced options</summary>
+      <div class="advanced">
+        <button type="button" class="adv-toggle" data-adv-toggle aria-expanded="${genAdvancedOpen}" aria-controls="adv-body">
+          <span aria-hidden="true">${genAdvancedOpen ? "▾" : "▸"}</span> Advanced options
+        </button>
+        <div id="adv-body" ${genAdvancedOpen ? "" : "hidden"}>
         <div class="adv-block">
           <h4>Sets per exercise</h4><p class="muted">How many hard sets each exercise gets.</p>${sel("gen-sets", setsOptions, g.setsPerExercise ?? "")}
         </div>
@@ -1203,11 +1208,11 @@ function renderGeneratorForm() {
           <h4>Block length</h4>${sel("gen-weeks", weekOptions, g.workingWeeks ?? "")}
           <label class="check"><input type="checkbox" id="gen-deload" ${g.includeDeload ? "checked" : ""} /> Finish with a deload week</label>
         </div>
-      </details>
+        </div>
+      </div>
       <section><h3>Program name</h3><input id="gen-name" type="text" maxlength="80" value="${escapeHTML(g.name)}" /></section>
       <div class="generator-actions sticky"><span class="muted">You can edit everything after generating.</span><button type="submit" class="btn btn-primary">Generate program</button></div>
     </form>`;
-  if (advancedOpen) els.generatorBody.querySelector("details.advanced").open = true;
   els.generatorBody.scrollTop = scroll;
 }
 
@@ -1246,6 +1251,7 @@ function renderGeneratorPreview() {
 
 function openGenerator() {
   genResult = null;
+  genAdvancedOpen = false;
   genInputs = defaultInputs();
   renderGeneratorForm();
   els.generator.classList.remove("hidden");
@@ -1345,6 +1351,11 @@ function bindGenerator() {
   });
   body.addEventListener("click", (event) => {
     const target = event.target;
+    if (target.closest("[data-adv-toggle]")) {
+      genAdvancedOpen = !genAdvancedOpen;
+      renderGeneratorForm();
+      return;
+    }
     const days = target.closest("[data-days]");
     if (days) {
       genInputs.daysPerWeek = Math.min(6, Math.max(2, genInputs.daysPerWeek + Number(days.dataset.days)));
@@ -1360,7 +1371,6 @@ function bindGenerator() {
     } else if (target.closest("[data-share-reset]")) {
       genInputs.compoundShare = null;
       renderGeneratorForm();
-      body.querySelector("details.advanced").open = true;
     } else if (target.closest("[data-gen-back]")) {
       renderGeneratorForm();
     } else if (target.closest("[data-gen-apply]")) {
