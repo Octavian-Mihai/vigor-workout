@@ -114,7 +114,6 @@ struct HomeView: View {
                     .padding(16)
                 }
                 .onAppear {
-                    LaunchMetrics.mark("home appeared")
                     if tour.isActive {
                         scrollHomeTour(tour.step, proxy: proxy)
                     }
