@@ -121,6 +121,9 @@ struct YearActivityGrid: View {
     }
 
     var body: some View {
+        // Built once per render. `cells` is expensive (371 calendar lookups), so it must not be
+        // re-evaluated for every dot, which made Home take seconds to appear.
+        let cells = self.cells
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(verbatim: String(year))
@@ -152,7 +155,7 @@ struct YearActivityGrid: View {
                 let cell = min(5.5, max(3, raw))
 
                 VStack(alignment: .leading, spacing: 3) {
-                    monthLabels(cell: cell, spacing: spacing, leadingInset: weekdayWidth + weekdayGap)
+                    monthLabels(cells: cells, cell: cell, spacing: spacing, leadingInset: weekdayWidth + weekdayGap)
                     HStack(alignment: .top, spacing: weekdayGap) {
                         HStack(alignment: .top, spacing: spacing) {
                             ForEach(0..<columns, id: \.self) { col in
@@ -193,8 +196,8 @@ struct YearActivityGrid: View {
         }
     }
 
-    private func monthLabels(cell: CGFloat, spacing: CGFloat, leadingInset: CGFloat) -> some View {
-        let labels = monthStarts()
+    private func monthLabels(cells: [YearDayCell], cell: CGFloat, spacing: CGFloat, leadingInset: CGFloat) -> some View {
+        let labels = monthStarts(cells: cells)
         return HStack(spacing: 0) {
             Color.clear.frame(width: leadingInset)
             ForEach(labels, id: \.offset) { item in
@@ -212,7 +215,7 @@ struct YearActivityGrid: View {
         .frame(height: 9)
     }
 
-    private func monthStarts() -> [(offset: Int, column: Int, label: String)] {
+    private func monthStarts(cells: [YearDayCell]) -> [(offset: Int, column: Int, label: String)] {
         var seen: Set<Int> = []
         var result: [(offset: Int, column: Int, label: String)] = []
         for (index, cell) in cells.enumerated() where cell.inYear {
