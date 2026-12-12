@@ -120,3 +120,28 @@ struct PRGatingTests {
         #expect(PRHistory.lifts(sessions: (try? ctx.fetch(FetchDescriptor<WorkoutSession>())) ?? []).isEmpty)
     }
 }
+
+@Suite("Warm-up logging", .serialized)
+@MainActor
+struct WarmupLoggingTests {
+    @Test("ticked warm-ups are saved on the session but are not sets")
+    func savedApart() throws {
+        let schema = Schema([Program.self, ProgramDay.self, DayExercise.self, WorkoutSession.self, SetLog.self,
+                             BodyWeightEntry.self, BodyMeasurementEntry.self, DailyCheckIn.self])
+        let ctx = ModelContext(try ModelContainer(for: schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]))
+        let controller = SessionController(program: nil, programDay: nil)
+        let exercise = DraftExercise(name: "Back Squat", primaryMuscles: ["Quadriceps", "Glutes"], secondaryMuscles: [])
+        controller.exercises = [exercise]
+        controller.toggleWarmup(exerciseID: exercise.id, set: WarmupSet(index: 0, weightKg: 20, reps: 8, fraction: nil, isBar: true))
+        controller.toggleWarmup(exerciseID: exercise.id, set: WarmupSet(index: 1, weightKg: 60, reps: 5, fraction: 0.5, isBar: false))
+        controller.toggleWarmup(exerciseID: exercise.id, set: WarmupSet(index: 1, weightKg: 60, reps: 5, fraction: 0.5, isBar: false)) // untick
+        controller.logSet(exerciseID: exercise.id, weightKg: 100, reps: 5, rir: 2)
+
+        let session = WorkoutSaver.save(controller: controller, context: ctx, durationSeconds: 600, endDate: Date())
+        #expect(session.sets.count == 1)
+        #expect(session.warmups.count == 1)
+        #expect(session.warmups(for: "back squat").first?.weightKg == 20)
+        #expect(WorkoutSummaryModel(session: session).totalSets == 1)
+        #expect(StressCalculator.totalVolume(from: session.orderedSets) == 500)
+    }
+}

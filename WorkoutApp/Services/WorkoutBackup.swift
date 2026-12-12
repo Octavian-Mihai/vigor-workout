@@ -72,6 +72,8 @@ struct SessionBackup: Codable, Equatable {
     var programDayName: String?
     var durationSeconds: Int
     var sets: [SetBackup]
+    /// Ticked warm-ups; optional so older backups still import.
+    var warmups: [WarmupLog]? = nil
 }
 
 struct SetBackup: Codable, Equatable {
@@ -241,7 +243,8 @@ enum WorkoutBackupService {
                             targetRIR: log.targetRIR,
                             timestamp: log.timestamp
                         )
-                    }
+                    },
+                    warmups: session.warmups.isEmpty ? nil : session.warmups
                 )
             },
             bodyWeights: weights.map { BodyWeightBackup(date: $0.date, kilograms: $0.kilograms) },
@@ -357,6 +360,7 @@ enum WorkoutBackupService {
             model.uuid = session.uuid
             model.endDate = session.endDate
             model.durationSeconds = session.durationSeconds
+            model.warmups = session.warmups ?? []
             context.insert(model)
             for log in session.sets {
                 let set = SetLog(

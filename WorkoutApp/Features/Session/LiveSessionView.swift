@@ -124,7 +124,7 @@ final class SessionController: ObservableObject {
     @Published var loggedEdits: [UUID: ExerciseDraft] = [:]
     @Published var barWeightOverrides: [UUID: Double] = [:]
     /// Warm-up rows ticked off per exercise. Warm-ups are a guide: never saved as sets, volume or PRs.
-    @Published var warmupsDone: [UUID: Set<Int>] = [:]
+    @Published var warmupEntries: [UUID: [WarmupEntry]] = [:]
     @Published var prSetIDs: Set<UUID> = []
     @Published var prPulse = 0
     /// Bumped when the watch asks to finish the workout.
@@ -246,8 +246,13 @@ final class SessionController: ObservableObject {
         self.drafts = snapshot.drafts
         self.barWeightOverrides = snapshot.barWeightOverrides
         self.prSetIDs = snapshot.prSetIDs
+        self.warmupEntries = snapshot.warmups ?? [:]
         self.lastActivityAt = snapshot.lastActivityAt
-        self.lastSavedContent = ActiveWorkoutSnapshot.Content(exercises: snapshot.exercises, drafts: snapshot.drafts)
+        self.lastSavedContent = ActiveWorkoutSnapshot.Content(
+            exercises: snapshot.exercises,
+            drafts: snapshot.drafts,
+            warmups: snapshot.warmups ?? [:]
+        )
         startAutosave()
     }
 
@@ -266,7 +271,7 @@ final class SessionController: ObservableObject {
     /// Writes the workout to disk. Only bumps `lastActivityAt` when the content really changed,
     /// so the ticking rest timer neither counts as activity nor rewrites the file.
     func persistNow() {
-        let content = ActiveWorkoutSnapshot.Content(exercises: exercises, drafts: drafts)
+        let content = ActiveWorkoutSnapshot.Content(exercises: exercises, drafts: drafts, warmups: warmupEntries)
         guard content != lastSavedContent else { return }
         if lastSavedContent != nil { lastActivityAt = Date() }
         lastSavedContent = content
@@ -285,7 +290,8 @@ final class SessionController: ObservableObject {
             exercises: exercises,
             drafts: drafts,
             barWeightOverrides: barWeightOverrides,
-            prSetIDs: prSetIDs
+            prSetIDs: prSetIDs,
+            warmups: warmupEntries
         )
     }
 
@@ -564,6 +570,7 @@ final class SessionController: ObservableObject {
         let removed = exercises.remove(at: index)
         drafts.removeValue(forKey: removed.id)
         barWeightOverrides.removeValue(forKey: removed.id)
+        warmupEntries.removeValue(forKey: removed.id)
         if focusedField?.exerciseID == removed.id {
             focusedField = nil
         }
@@ -644,10 +651,19 @@ final class SessionController: ObservableObject {
         )
     }
 
-    func toggleWarmup(exerciseID: UUID, index: Int) {
-        var done = warmupsDone[exerciseID] ?? []
-        if done.contains(index) { done.remove(index) } else { done.insert(index) }
-        warmupsDone[exerciseID] = done
+    func warmupsDone(for exerciseID: UUID) -> Set<Int> {
+        Set((warmupEntries[exerciseID] ?? []).map(\.index))
+    }
+
+    /// Ticks or unticks a warm-up row, remembering the weight and reps that were shown.
+    func toggleWarmup(exerciseID: UUID, set: WarmupSet) {
+        var entries = warmupEntries[exerciseID] ?? []
+        if let existing = entries.firstIndex(where: { $0.index == set.index }) {
+            entries.remove(at: existing)
+        } else {
+            entries.append(WarmupEntry(index: set.index, weightKg: set.weightKg, reps: set.reps, doneAt: Date()))
+        }
+        warmupEntries[exerciseID] = entries
     }
 
     func draft(for id: UUID) -> ExerciseDraft {
@@ -1281,7 +1297,7 @@ struct SessionExerciseCard: View {
     private var warmupStrip: some View {
         let plan = warmupPlan
         if !plan.isEmpty {
-            let done = controller.warmupsDone[live.id] ?? []
+            let done = controller.warmupsDone(for: live.id)
             VStack(alignment: .leading, spacing: 6) {
                 Button {
                     withAnimation(.snappy(duration: 0.2)) { warmupsExpanded.toggle() }
@@ -1306,7 +1322,7 @@ struct SessionExerciseCard: View {
                 if warmupsExpanded {
                     ForEach(plan) { item in
                         Button {
-                            controller.toggleWarmup(exerciseID: live.id, index: item.index)
+                            controller.toggleWarmup(exerciseID: live.id, set: item)
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: done.contains(item.index) ? "checkmark.circle.fill" : "circle")

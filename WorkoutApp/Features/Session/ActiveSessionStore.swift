@@ -14,11 +14,14 @@ struct ActiveWorkoutSnapshot: Codable {
     var drafts: [UUID: ExerciseDraft]
     var barWeightOverrides: [UUID: Double]
     var prSetIDs: Set<UUID>
+    /// Ticked warm-up rows per exercise. Optional so older saved workouts still load.
+    var warmups: [UUID: [WarmupEntry]]? = nil
 
     /// The part that counts as user activity (excludes timers and timestamps).
     struct Content: Equatable {
         var exercises: [DraftExercise]
         var drafts: [UUID: ExerciseDraft]
+        var warmups: [UUID: [WarmupEntry]] = [:]
     }
 }
 
@@ -95,6 +98,14 @@ enum WorkoutSaver {
                 context.insert(log)
             }
         }
+        // Ticked warm-ups, in workout order. Only for exercises still in the workout.
+        var warmups: [WarmupLog] = []
+        for exercise in controller.exercises {
+            for entry in (controller.warmupEntries[exercise.id] ?? []).sorted(by: { $0.index < $1.index }) {
+                warmups.append(WarmupLog(exerciseName: exercise.name, weightKg: entry.weightKg, reps: entry.reps, loggedAt: entry.doneAt))
+            }
+        }
+        session.warmups = warmups
         try? context.save()
         return session
     }

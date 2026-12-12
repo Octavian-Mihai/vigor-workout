@@ -13,6 +13,22 @@ enum MuscleCSV {
     }
 }
 
+/// A warm-up set the user ticked off. Not a `SetLog`: it is only for history.
+struct WarmupLog: Codable, Equatable {
+    var exerciseName: String
+    var weightKg: Double
+    var reps: Int
+    var loggedAt: Date
+}
+
+/// A ticked warm-up row during a live workout.
+struct WarmupEntry: Codable, Equatable {
+    var index: Int
+    var weightKg: Double
+    var reps: Int
+    var doneAt: Date
+}
+
 enum SessionSource {
     static let programmed = "programmed"
     static let empty = "empty"
@@ -168,9 +184,30 @@ final class WorkoutSession {
     var programDayIndex: Int?
     var programDayName: String?
     var durationSeconds: Int
+    /// Warm-up sets ticked off during the workout, as JSON. Kept apart from `sets` on purpose, so warm-ups
+    /// never count toward volume, PRs, suggestions or any analytics. Shown in history as W sets.
+    var warmupsJSON: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \SetLog.session)
     var sets: [SetLog]
+
+    var warmups: [WarmupLog] {
+        get {
+            guard !warmupsJSON.isEmpty, let data = warmupsJSON.data(using: .utf8) else { return [] }
+            return (try? JSONDecoder().decode([WarmupLog].self, from: data)) ?? []
+        }
+        set {
+            guard !newValue.isEmpty, let data = try? JSONEncoder().encode(newValue) else {
+                warmupsJSON = ""
+                return
+            }
+            warmupsJSON = String(data: data, encoding: .utf8) ?? ""
+        }
+    }
+
+    func warmups(for exerciseName: String) -> [WarmupLog] {
+        warmups.filter { $0.exerciseName.compare(exerciseName, options: .caseInsensitive) == .orderedSame }
+    }
 
     init(
         startDate: Date = Date(),
