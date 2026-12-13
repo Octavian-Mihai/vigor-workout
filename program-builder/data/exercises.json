@@ -1718,6 +1718,17 @@
     "cues": "Chest on the bench, arms hanging. Curl without swinging; control the stretch at the bottom."
   },
   {
+    "id": "bayesian-curl",
+    "name": "Bayesian Curl",
+    "category": "Pull",
+    "primary": [
+      "Biceps"
+    ],
+    "secondary": [],
+    "equipment": "functionalTrainer",
+    "cues": "Face away from a low cable, arm back behind the body. Curl without moving the upper arm; control the stretch at the bottom."
+  },
+  {
     "id": "reverse-curl",
     "name": "Reverse Curl",
     "category": "Pull",
@@ -2161,5 +2172,108 @@
     "pattern": "Rotation",
     "image": "russian-twist.jpg",
     "cues": "Lean back with feet up or grounded, rotate the torso side to side. Move slow; don\u2019t just swing the arms."
+  },
+  {
+    "id": "single-arm-cable-pushdown",
+    "name": "Single-Arm Cable Pushdown",
+    "category": "Push",
+    "primary": [
+      "Triceps"
+    ],
+    "secondary": [],
+    "equipment": "functionalTrainer",
+    "cues": "Elbow pinned at your side. Press down to full lockout and control the way up; don\u2019t let the shoulder drift forward."
+  },
+  {
+    "id": "overhead-dumbbell-triceps-extension",
+    "name": "Overhead Dumbbell Triceps Extension",
+    "category": "Push",
+    "primary": [
+      "Triceps"
+    ],
+    "secondary": [],
+    "equipment": "dumbbell",
+    "cues": "Hold one dumbbell overhead with both hands. Keep the elbows pointing up, lower behind the head for a deep stretch and extend fully."
+  },
+  {
+    "id": "incline-dumbbell-fly",
+    "name": "Incline Dumbbell Fly",
+    "category": "Push",
+    "primary": [
+      "Chest"
+    ],
+    "secondary": [
+      "Anterior Delts"
+    ],
+    "equipment": "dumbbell",
+    "cues": "Bench at a low incline. Slight bend in the elbows, wide arc, and stop when the upper chest is stretched; don\u2019t turn it into a press."
+  },
+  {
+    "id": "seated-calf-raise",
+    "name": "Seated Calf Raise",
+    "category": "Legs",
+    "primary": [
+      "Calves"
+    ],
+    "secondary": [],
+    "equipment": "machine",
+    "cues": "Knees bent, pad on the thighs. Full stretch at the bottom, pause at the top; the soleus works hardest in this position."
+  },
+  {
+    "id": "machine-lateral-raise",
+    "name": "Machine Lateral Raise",
+    "category": "Push",
+    "primary": [
+      "Lateral Delts"
+    ],
+    "secondary": [
+      "Traps"
+    ],
+    "equipment": "machine",
+    "cues": "Pads on the forearms or elbows. Lead with the elbows, stop around shoulder height and control the way down."
+  },
+  {
+    "id": "arnold-press",
+    "name": "Arnold Press",
+    "category": "Push",
+    "primary": [
+      "Anterior Delts",
+      "Lateral Delts"
+    ],
+    "secondary": [
+      "Triceps"
+    ],
+    "equipment": "dumbbell",
+    "pattern": "Vertical Push",
+    "cues": "Start with palms facing you and rotate them out as you press overhead. Reverse the rotation on the way down; don\u2019t flare the ribs."
+  },
+  {
+    "id": "sled-walk",
+    "name": "Sled Walk",
+    "category": "Legs",
+    "primary": [
+      "Quadriceps",
+      "Glutes"
+    ],
+    "secondary": [
+      "Calves",
+      "Hamstrings"
+    ],
+    "equipment": "machine",
+    "cues": "Load the sled and lean into the harness or handles. Drive through the legs with short, powerful steps and keep the torso braced."
+  },
+  {
+    "id": "reverse-sled-walk",
+    "name": "Reverse Sled Walk",
+    "category": "Legs",
+    "primary": [
+      "Quadriceps"
+    ],
+    "secondary": [
+      "Calves",
+      "Tibialis"
+    ],
+    "equipment": "machine",
+    "cues": "Face the sled and walk backwards, pulling it with straight arms. Stay tall, take controlled steps and keep tension on the quads and knees."
   }
 ]

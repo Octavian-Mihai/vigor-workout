@@ -24,6 +24,11 @@ struct ProgramListView: View {
     @State private var importError: String?
     @State private var showImportError = false
     @AppStorage(WorkoutPageVisibility.programsExpandedKey) private var programsExpanded = true
+    @Environment(AppTheme.self) private var theme
+    @State private var renameTarget: Program?
+    @State private var editTarget: Program?
+    @State private var overviewTarget: Program?
+    @State private var renameDraft = ""
 
     private var activeProgram: Program? {
         programs.first(where: \.isActive)
@@ -63,9 +68,9 @@ struct ProgramListView: View {
                     .font(.title3.weight(.bold))
                     .foregroundStyle(.primary)
                 if let name = activeProgram?.name {
-                    Text(name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text("Following: \(name)")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(theme.accent)
                         .lineLimit(1)
                 }
             }
@@ -76,7 +81,27 @@ struct ProgramListView: View {
             set: { if !$0 { createdUUID = nil } }
         )) {
             if let uuid = createdUUID, let program = programs.first(where: { $0.uuid == uuid }) {
-                ProgramEditorView(program: program)
+                ProgramTableView(program: program)
+            }
+        }
+        .navigationDestination(item: $overviewTarget) { program in
+            ProgramTableView(program: program)
+        }
+        .navigationDestination(item: $editTarget) { program in
+            ProgramEditorView(program: program)
+        }
+        .alert("Rename program", isPresented: Binding(
+            get: { renameTarget != nil },
+            set: { if !$0 { renameTarget = nil } }
+        )) {
+            TextField("Program name", text: $renameDraft)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") {
+                let trimmed = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let target = renameTarget, !trimmed.isEmpty {
+                    target.name = trimmed
+                    try? modelContext.save()
+                }
             }
         }
         .sheet(isPresented: $showStarterPicker, onDismiss: handleStarterPickerDismiss) {
@@ -114,7 +139,7 @@ struct ProgramListView: View {
     private func programRow(_ program: Program) -> some View {
         HStack(alignment: .center, spacing: 12) {
             NavigationLink {
-                ProgramEditorView(program: program)
+                ProgramTableView(program: program)
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(program.name)
@@ -132,7 +157,24 @@ struct ProgramListView: View {
                 set: { newValue in setActive(program, newValue) }
             ))
             .labelsHidden()
+            .tint(theme.accent)
             Menu {
+                Button {
+                    overviewTarget = program
+                } label: {
+                    Label("Open overview", systemImage: "rectangle.grid.1x2")
+                }
+                Button {
+                    renameDraft = program.name
+                    renameTarget = program
+                } label: {
+                    Label("Rename", systemImage: "pencil")
+                }
+                Button {
+                    editTarget = program
+                } label: {
+                    Label("Edit days & exercises", systemImage: "list.bullet")
+                }
                 ShareLink(
                     item: ProgramTemplateService.make(from: program),
                     preview: SharePreview("Export plan")

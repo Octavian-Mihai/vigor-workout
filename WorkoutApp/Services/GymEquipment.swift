@@ -4,7 +4,7 @@ import Foundation
 /// A commercial gym is treated as having all of it.
 enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
     // Free weights
-    case barbell, dumbbells, trapBar, kettlebell, landmine
+    case barbell, dumbbells, trapBar, kettlebell, landmine, sled
     // Racks, benches and bars
     case rack, bench, pullUpBar, backExtension, dipBars, abWheel, gluteHam, reverseHyper
     // Cables
@@ -22,6 +22,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
         case .trapBar: return "Trap (hex) bar"
         case .kettlebell: return "Kettlebell"
         case .landmine: return "Landmine attachment"
+        case .sled: return "Weight sled (push / pull)"
         case .abductorMachine: return "Abductor / adductor machine"
         case .reverseHyper: return "Reverse hyper"
         case .hipThrustMachine: return "Hip thrust machine"
@@ -60,7 +61,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
 
     var group: Group {
         switch self {
-        case .barbell, .dumbbells, .trapBar, .kettlebell, .landmine: return .freeWeights
+        case .barbell, .dumbbells, .trapBar, .kettlebell, .landmine, .sled: return .freeWeights
         case .rack, .bench, .pullUpBar, .backExtension, .dipBars, .abWheel, .gluteHam, .reverseHyper: return .racksAndBenches
         case .cable: return .cables
         default: return .machines
@@ -141,6 +142,15 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
         "hammer-curl": [.dumbbells],
         "incline-dumbbell-curl": [.dumbbells, .bench],
         "cable-curl": [.cable],
+        "single-arm-cable-pushdown": [.cable],
+        "overhead-dumbbell-triceps-extension": [.dumbbells],
+        "incline-dumbbell-fly": [.dumbbells, .bench],
+        "seated-calf-raise": [.calfMachine],
+        "machine-lateral-raise": [.shoulderPress],
+        "arnold-press": [.dumbbells, .bench],
+        "sled-walk": [.sled],
+        "reverse-sled-walk": [.sled],
+        "bayesian-curl": [.cable],
         "barbell-curl": [.barbell],
         "preacher-curl": [.barbell, .bench],
         "tricep-pushdown": [.cable],
