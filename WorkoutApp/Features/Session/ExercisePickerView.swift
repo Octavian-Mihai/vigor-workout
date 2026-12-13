@@ -300,29 +300,19 @@ struct ExercisePickerView: View {
                 }
 
                 Menu {
-                    Button("All categories") { categoryFilter = nil }
-                    Divider()
-                    ForEach(ExerciseCategory.allCases) { cat in
-                        Button {
-                            categoryFilter = cat
-                        } label: {
-                            if categoryFilter == cat {
-                                Label(cat.rawValue, systemImage: "checkmark")
-                            } else {
-                                Text(cat.rawValue)
+                    Section("Category") {
+                        Picker("Category", selection: $categoryFilter) {
+                            Text("All").tag(ExerciseCategory?.none)
+                            ForEach(ExerciseCategory.allCases) { cat in
+                                Text(cat.rawValue).tag(ExerciseCategory?.some(cat))
                             }
                         }
                     }
-                    Divider()
-                    Button("Compound & isolation") { jointFilter = nil }
-                    ForEach(ExerciseJointType.allCases) { type in
-                        Button {
-                            jointFilter = type
-                        } label: {
-                            if jointFilter == type {
-                                Label(type.title, systemImage: "checkmark")
-                            } else {
-                                Text(type.title)
+                    Section("Type") {
+                        Picker("Type", selection: $jointFilter) {
+                            Text("All").tag(ExerciseJointType?.none)
+                            ForEach(ExerciseJointType.allCases) { type in
+                                Text(type.title).tag(ExerciseJointType?.some(type))
                             }
                         }
                     }
