@@ -811,6 +811,7 @@ struct LiveSessionView: View {
             }
         }
         .background(theme.groupedBackground.ignoresSafeArea())
+        .toolbarBackground(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             sessionKeyboard
         }
@@ -1086,13 +1087,13 @@ struct LiveSessionView: View {
                  ? "+" + Formatters.duration(controller.restOvertimeSeconds)
                  : Formatters.duration(controller.restRemaining))
                 .font(.title3.monospacedDigit().weight(.bold))
-                .foregroundStyle(controller.restOvertime ? Color.green : (controller.timerRunning ? accent : .primary))
+                .foregroundStyle(.primary)
                 .contentTransition(.numericText(countsDown: !controller.restOvertime))
                 .animation(.snappy, value: controller.restRemaining)
                 .frame(minWidth: 64, alignment: .leading)
             Text(controller.restOvertime ? "Rest over, ready" : "Rest")
                 .font(.subheadline)
-                .foregroundStyle(controller.restOvertime ? Color.green : .secondary)
+                .foregroundStyle(controller.restOvertime ? Color.primary : .secondary)
             Spacer()
             Stepper(
                 value: Binding(
@@ -1125,11 +1126,12 @@ struct LiveSessionView: View {
             .controlSize(.small)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 8 + DrainingRestBar.height)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background(theme.cardFill)
         .background {
+            // Hangs from the top of the screen: a thin solid line along the top edge, with the color falling
+            // down behind the status bar, nav bar and the top of the timer row, fading out well before the end
+            // of the row. Everything in the row is drawn in front of it.
             DrainingRestBar(
                 remaining: controller.restRemaining,
                 total: controller.restDuration,
@@ -1137,7 +1139,10 @@ struct LiveSessionView: View {
                 overtime: controller.restOvertime,
                 accent: accent
             )
+            .scaleEffect(x: 1, y: -1)
+            .ignoresSafeArea(edges: .top)
         }
+        .background(theme.cardFill)
     }
 
     private func previousSets(for name: String) -> [SetLog] {
@@ -2047,10 +2052,15 @@ private struct SupersetBlock<Content: View>: View {
 }
 
 
-/// Rest countdown as a thick bar that drains right to left: accent while there's time,
-/// amber then red as it runs out, a pulsing glow in the last seconds, green once rest is over.
+/// Rest countdown that drains right to left. A solid strip along the bottom keeps the current color
+/// (accent, amber, red, green when rest is over) and a faint wash of the same color rises from it to the
+/// top of the screen. The fill drains left with a small rounded corner where it meets the full-width strip.
 struct DrainingRestBar: View {
-    static let height: CGFloat = 12
+    /// Height of the ramp plus the strip; the timer row reserves this much at its bottom.
+    static let height: CGFloat = 40
+    private static let stripHeight: CGFloat = 4
+    /// How thick the full-width band of color along the top is before the drained edge turns down.
+    private static let bandHeight: CGFloat = 55
 
     let remaining: Int
     let total: Int
@@ -2059,6 +2069,8 @@ struct DrainingRestBar: View {
     let accent: Color
 
     @State private var pulse = false
+    /// Once rest is over the green light beats with the seconds for two seconds, then holds still.
+    @State private var settled = false
 
     /// Where the bar should be one second from now, so the 1s linear animation lands on the next tick.
     private var fraction: CGFloat {
@@ -2069,6 +2081,8 @@ struct DrainingRestBar: View {
     }
 
     private var urgent: Bool { running && !overtime && remaining <= 10 }
+    /// Only a running timer ever pulses: the red warning, and the green light for its first two seconds.
+    private var pulsing: Bool { running && (urgent || (overtime && !settled)) }
 
     private var barColor: Color {
         if overtime { return .green }
@@ -2079,45 +2093,117 @@ struct DrainingRestBar: View {
         return accent
     }
 
+    /// Opacity of the wash behind the timer text. Kept low so the countdown and buttons stay readable.
+    private var washStrength: Double { urgent ? 0.55 : 0.42 }
+
     var body: some View {
         GeometryReader { geo in
-            let width = geo.size.width * fraction
+            // Where the curve starts at the top of the screen; pushed past the edges when full so it is a plain fill.
+            let edge: CGFloat = fraction >= 0.999 ? geo.size.width + 40 : geo.size.width * fraction
             ZStack(alignment: .bottomLeading) {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    Rectangle().fill(Color.primary.opacity(0.10)).frame(height: Self.height)
-                }
-                VStack(spacing: 0) {
-                    // Solid at the strip, blending up through the whole timer row until it is clear at the top.
-                    Rectangle()
-                        .fill(LinearGradient(
-                            colors: [barColor.opacity(0), barColor.opacity(urgent ? 0.8 : 0.65)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ))
-                    Rectangle()
-                        .fill(barColor)
-                        .frame(height: Self.height)
-                }
-                .frame(width: width)
-                .shadow(color: barColor.opacity(running ? 0.9 : 0), radius: urgent && pulse ? 14 : 6, y: 0)
-                .opacity(urgent || overtime ? (pulse ? 1 : 0.6) : 1)
-                .animation(running && !overtime ? .linear(duration: 1) : .easeOut(duration: 0.3), value: fraction)
-                .animation(.easeInOut(duration: 0.4), value: barColor)
+                Rectangle()
+                    .fill(Color.primary.opacity(0.08))
+                    .frame(height: Self.stripHeight)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+
+                fill
+                    .mask {
+                        CurvedDrain(edgeX: edge, bandHeight: Self.bandHeight)
+                            .blur(radius: 1.5)
+                    }
+                    .shadow(color: barColor.opacity(running ? 0.45 : 0), radius: pulsing && pulse ? 6 : 3, y: 0)
+                    .opacity(pulsing ? (pulse ? 1 : 0.75) : 1)
+                    .animation(running && !overtime ? .linear(duration: 1) : .easeOut(duration: 0.3), value: fraction)
+                    .animation(.easeInOut(duration: 0.4), value: barColor)
             }
         }
         .allowsHitTesting(false)
         .onAppear { startPulse() }
-        .onChange(of: urgent) { _, _ in startPulse() }
-        .onChange(of: overtime) { _, _ in startPulse() }
+        .onChange(of: pulsing) { _, _ in startPulse() }
+        .task(id: overtime) {
+            settled = false
+            guard overtime else { return }
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.3)) {
+                settled = true
+                pulse = true
+            }
+        }
         .accessibilityHidden(true)
+    }
+
+    /// Opacity ramp with many eased stops, so there is no visible banding or kink anywhere.
+    private func easedStops(from start: Double, to end: Double, power: Double, count: Int = 14) -> [Gradient.Stop] {
+        (0...count).map { i in
+            let t = Double(i) / Double(count)
+            let eased = pow(t, power)
+            return .init(color: barColor.opacity(start + (end - start) * eased), location: t)
+        }
+    }
+
+    /// Faint at the top of the screen, deepening smoothly into the strip.
+    private var fill: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(LinearGradient(
+                    stops: easedStops(from: 0, to: washStrength, power: 0.85),
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+            Rectangle()
+                .fill(LinearGradient(
+                    stops: easedStops(from: washStrength, to: 1, power: 2.2, count: 16),
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+                .frame(height: Self.height - Self.stripHeight)
+            Rectangle()
+                .fill(barColor)
+                .frame(height: Self.stripHeight)
+        }
     }
 
     private func startPulse() {
         pulse = false
-        guard urgent || overtime else { return }
-        withAnimation(.easeInOut(duration: urgent ? 0.4 : 0.9).repeatForever(autoreverses: true)) {
+        guard pulsing else { return }
+        withAnimation(.easeInOut(duration: urgent ? 0.4 : 0.5).repeatForever(autoreverses: true)) {
             pulse = true
         }
+    }
+}
+
+/// Everything left of a vertical edge at `edgeX`, joined to the full-width band along the bottom (the top of
+/// the screen once flipped) by a rounded corner. The band keeps its length while the fill drains beside it.
+struct CurvedDrain: Shape {
+    var edgeX: CGFloat
+    var bandHeight: CGFloat = 38
+    var cornerRadius: CGFloat = 50
+
+    var animatableData: CGFloat {
+        get { edgeX }
+        set { edgeX = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let right = rect.maxX
+        let startX = min(edgeX, right + 40)
+        let stripTop = rect.maxY - bandHeight
+        let r = max(min(cornerRadius, right - startX, stripTop - rect.minY), 0)
+        path.move(to: CGPoint(x: rect.minX - 40, y: rect.minY))
+        path.addLine(to: CGPoint(x: startX, y: rect.minY))
+        path.addLine(to: CGPoint(x: startX, y: stripTop - r))
+        if r > 0 {
+            path.addQuadCurve(
+                to: CGPoint(x: startX + r, y: stripTop),
+                control: CGPoint(x: startX, y: stripTop)
+            )
+        }
+        path.addLine(to: CGPoint(x: right + 40, y: stripTop))
+        path.addLine(to: CGPoint(x: right + 40, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX - 40, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
