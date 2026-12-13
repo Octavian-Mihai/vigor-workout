@@ -23,6 +23,7 @@ struct ExercisePickerView: View {
     @State private var categoryFilter: ExerciseCategory?
     @State private var equipmentFilter: ExerciseEquipment?
     @State private var muscleFilter: MuscleGroup?
+    @State private var jointFilter: ExerciseJointType?
     @State private var pendingCustom: (name: String, equipment: ExerciseEquipment, primary: [String], secondary: [String])?
     @State private var showCustomNotifyAlert = false
     @State private var addedCatalogIDs: Set<String> = []
@@ -45,7 +46,8 @@ struct ExercisePickerView: View {
                 let matchesMuscle = muscleFilter == nil
                     || item.primary.contains(muscleFilter!)
                     || item.secondary.contains(muscleFilter!)
-                return matchesQuery && matchesCategory && matchesEquipment && matchesMuscle
+                let matchesJoint = jointFilter == nil || item.jointType == jointFilter
+                return matchesQuery && matchesCategory && matchesEquipment && matchesMuscle && matchesJoint
             }
         )
     }
@@ -282,10 +284,16 @@ struct ExercisePickerView: View {
         removeFeedbackTrigger += 1
     }
 
+    private var categoryChipTitle: String {
+        let parts = [categoryFilter?.rawValue, jointFilter?.title].compactMap { $0 }
+        return parts.isEmpty ? "Category" : parts.joined(separator: " · ")
+    }
+
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                FilterChip(title: "All", selected: categoryFilter == nil && equipmentFilter == nil && muscleFilter == nil) {
+                FilterChip(title: "All", selected: categoryFilter == nil && equipmentFilter == nil && muscleFilter == nil && jointFilter == nil) {
+                    jointFilter = nil
                     categoryFilter = nil
                     equipmentFilter = nil
                     muscleFilter = nil
@@ -295,12 +303,33 @@ struct ExercisePickerView: View {
                     Button("All categories") { categoryFilter = nil }
                     Divider()
                     ForEach(ExerciseCategory.allCases) { cat in
-                        Button(cat.rawValue) { categoryFilter = cat }
+                        Button {
+                            categoryFilter = cat
+                        } label: {
+                            if categoryFilter == cat {
+                                Label(cat.rawValue, systemImage: "checkmark")
+                            } else {
+                                Text(cat.rawValue)
+                            }
+                        }
+                    }
+                    Divider()
+                    Button("Compound & isolation") { jointFilter = nil }
+                    ForEach(ExerciseJointType.allCases) { type in
+                        Button {
+                            jointFilter = type
+                        } label: {
+                            if jointFilter == type {
+                                Label(type.title, systemImage: "checkmark")
+                            } else {
+                                Text(type.title)
+                            }
+                        }
                     }
                 } label: {
                     FilterChipLabel(
-                        title: categoryFilter?.rawValue ?? "Category",
-                        selected: categoryFilter != nil
+                        title: categoryChipTitle,
+                        selected: categoryFilter != nil || jointFilter != nil
                     )
                 }
 

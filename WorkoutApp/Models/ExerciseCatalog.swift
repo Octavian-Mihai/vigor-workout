@@ -1778,3 +1778,40 @@ enum ExerciseCatalog {
         exercise.imageAssetName ?? "exercise-\(exercise.id)"
     }
 }
+
+
+/// Compound (several joints move) vs isolation (one joint).
+enum ExerciseJointType: String, CaseIterable, Identifiable {
+    case compound
+    case isolation
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .compound: return "Compound"
+        case .isolation: return "Isolation"
+        }
+    }
+}
+
+extension CatalogExercise {
+    /// Multi-joint movements the movement pattern alone files under an isolation bucket.
+    private static let compoundOverrides: Set<String> = [
+        "face-pull", "upright-row", "jm-press", "turkish-get-up",
+        "sled-walk", "reverse-sled-walk", "glute-ham-raise"
+    ]
+
+    var jointType: ExerciseJointType {
+        if Self.compoundOverrides.contains(id) { return .compound }
+        switch pattern {
+        case .verticalPull, .horizontalPull, .squat, .lunge, .hinge,
+             .horizontalPush, .verticalPush, .snatch, .clean, .plyometric, .carry:
+            return .compound
+        case .biceps, .pullAccessory, .chestIsolation, .deltIsolation, .triceps,
+             .kneeFlexion, .kneeExtension, .gluteIsolation, .otherIsolation,
+             .antiExtension, .flexion, .rotation:
+            return .isolation
+        }
+    }
+}
