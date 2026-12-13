@@ -1125,10 +1125,18 @@ struct LiveSessionView: View {
             .controlSize(.small)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 8 + DrainingRestBar.height)
+        .frame(maxWidth: .infinity)
         .background(theme.cardFill)
-        .overlay(alignment: .bottom) {
-            Divider()
+        .background {
+            DrainingRestBar(
+                remaining: controller.restRemaining,
+                total: controller.restDuration,
+                running: controller.timerRunning,
+                overtime: controller.restOvertime,
+                accent: accent
+            )
         }
     }
 
@@ -1564,6 +1572,7 @@ struct SessionExerciseCard: View {
                                 previousSessionSets: previousSets,
                                 currentSessionSets: live.logged,
                                 targetReps: live.targetReps,
+                                targetRIR: live.targetRIR,
                                 unit: unit,
                                 lowerIsHarder: AssistedLoad.isAssisted(live.name)
                             ),
@@ -1616,6 +1625,7 @@ struct SessionExerciseCard: View {
                     previousSessionSets: previousSets,
                     currentSessionSets: live.logged,
                     targetReps: live.targetReps,
+                    targetRIR: live.targetRIR,
                     unit: unit,
                     lowerIsHarder: AssistedLoad.isAssisted(live.name)
                 ),
@@ -1907,7 +1917,7 @@ private struct SetGridRow: View {
     private var previousCell: some View {
         Button(action: onPreviousTap) {
             if showSuggestion, let suggestion {
-                Text("\(unit.formatNumber(suggestion.weightKg)) × \(suggestion.reps)")
+                Text("\(unit.formatNumber(suggestion.weightKg)) × \(suggestion.reps)" + (suggestion.rir.map { " @ RIR \($0)" } ?? ""))
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(accent)
                     .lineLimit(1)
@@ -2033,5 +2043,81 @@ private struct SupersetBlock<Content: View>: View {
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Superset: " + names.joined(separator: " and "))
+    }
+}
+
+
+/// Rest countdown as a thick bar that drains right to left: accent while there's time,
+/// amber then red as it runs out, a pulsing glow in the last seconds, green once rest is over.
+struct DrainingRestBar: View {
+    static let height: CGFloat = 12
+
+    let remaining: Int
+    let total: Int
+    let running: Bool
+    let overtime: Bool
+    let accent: Color
+
+    @State private var pulse = false
+
+    /// Where the bar should be one second from now, so the 1s linear animation lands on the next tick.
+    private var fraction: CGFloat {
+        guard total > 0 else { return 0 }
+        if overtime { return 1 }
+        if !running { return 1 }
+        return CGFloat(max(remaining - 1, 0)) / CGFloat(total)
+    }
+
+    private var urgent: Bool { running && !overtime && remaining <= 10 }
+
+    private var barColor: Color {
+        if overtime { return .green }
+        guard running, total > 0 else { return accent.opacity(0.35) }
+        let left = Double(remaining) / Double(total)
+        if remaining <= 10 || left <= 0.15 { return .red }
+        if left <= 0.35 { return .orange }
+        return accent
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width * fraction
+            ZStack(alignment: .bottomLeading) {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Rectangle().fill(Color.primary.opacity(0.10)).frame(height: Self.height)
+                }
+                VStack(spacing: 0) {
+                    // Solid at the strip, blending up through the whole timer row until it is clear at the top.
+                    Rectangle()
+                        .fill(LinearGradient(
+                            colors: [barColor.opacity(0), barColor.opacity(urgent ? 0.8 : 0.65)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ))
+                    Rectangle()
+                        .fill(barColor)
+                        .frame(height: Self.height)
+                }
+                .frame(width: width)
+                .shadow(color: barColor.opacity(running ? 0.9 : 0), radius: urgent && pulse ? 14 : 6, y: 0)
+                .opacity(urgent || overtime ? (pulse ? 1 : 0.6) : 1)
+                .animation(running && !overtime ? .linear(duration: 1) : .easeOut(duration: 0.3), value: fraction)
+                .animation(.easeInOut(duration: 0.4), value: barColor)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { startPulse() }
+        .onChange(of: urgent) { _, _ in startPulse() }
+        .onChange(of: overtime) { _, _ in startPulse() }
+        .accessibilityHidden(true)
+    }
+
+    private func startPulse() {
+        pulse = false
+        guard urgent || overtime else { return }
+        withAnimation(.easeInOut(duration: urgent ? 0.4 : 0.9).repeatForever(autoreverses: true)) {
+            pulse = true
+        }
     }
 }

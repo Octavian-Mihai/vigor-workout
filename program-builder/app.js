@@ -16,6 +16,7 @@ import {
   planForExisting,
   inferRole,
   defaultRirPlanInputs,
+  rirForWeek,
 } from "./generator.js";
 
 const STORAGE_KEY = "program-builder:draft";
@@ -1133,6 +1134,24 @@ function repExample(style) {
   return `Reps: ${values.join(" → ")}`;
 }
 
+// Same example lift week by week: reps and RIR from the current choices, the weight that keeps effort equal
+// at each rep and RIR target (starting from 8 reps at 80 kg), and the volume (sets × reps × weight).
+function weightExample(style) {
+  const weeks = workingWeeks(genInputs);
+  const resolved = style === "auto" ? { strength: "linear", hypertrophy: "staticReps", both: "undulating" }[genInputs.goal] : style;
+  const reps = Array.from({ length: weeks }, (_, week) => repsForWeekPreview(8, week, weeks, resolved));
+  const rirs = reps.map((_, week) => rirForWeek(2, week, weeks, genInputs.rirProgression));
+  const sets = genInputs.setsPerExercise ?? 3;
+  const oneRM = 80 * (1 + (reps[0] + rirs[0]) / 30);
+  const weights = reps.map((r, i) => Math.max(Math.round(oneRM / (1 + (r + rirs[i]) / 30) / 2.5) * 2.5, 2.5));
+  const volumes = reps.map((r, i) => Math.round(sets * r * weights[i]));
+  return {
+    rir: `RIR: ${rirs.join(" → ")}`,
+    weight: `Weight: ${weights.join(" → ")} kg`,
+    volume: `Volume: ${volumes.map((v) => v.toLocaleString("en-US")).join(" → ")} kg (${sets} sets)`,
+  };
+}
+
 function repsForWeekPreview(base, week, weeks, style) {
   const t = weeks > 1 ? week / (weeks - 1) : 0;
   switch (style) {
@@ -1208,7 +1227,7 @@ function renderGeneratorForm() {
           ${g.compoundShare != null ? `<button type="button" class="btn btn-ghost" data-share-reset>Use recommended (${Math.round(recShare * 100)}%)</button>` : ""}
         </div>
         <div class="adv-block">
-          <h4>Rep targets across the block</h4><p class="muted">How target reps change week to week. ${escapeHTML(repExample(g.repProgression))}</p>${sel("gen-rep", REP_STYLES, g.repProgression)}
+          <h4>Rep targets across the block</h4><p class="muted">How target reps change week to week. ${escapeHTML(repExample(g.repProgression))}<br>${escapeHTML(weightExample(g.repProgression).rir)}<br>${escapeHTML(weightExample(g.repProgression).weight)}<br>${escapeHTML(weightExample(g.repProgression).volume)}</p>${sel("gen-rep", REP_STYLES, g.repProgression)}
         </div>
         <div class="adv-block">
           <h4>RIR (reps in reserve)</h4><p class="muted">How many reps you should leave in the tank. RIR 3 means you could have done three more.</p>${sel("gen-rir", RIR_STYLES, g.rirProgression)}

@@ -17,6 +17,7 @@ struct ProgramGeneratorWizardView: View {
     @State private var generated: GeneratedProgram?
     @State private var completedChecks = 0
 
+    @AppStorage("weightUnit") private var weightUnitRaw = WeightUnit.lb.rawValue
     @AppStorage("generatorGymType") private var savedGymType = GymType.commercial.rawValue
     @AppStorage("generatorHomeGear") private var savedHomeGear = ""
 
@@ -370,7 +371,29 @@ struct ProgramGeneratorWizardView: View {
         let resolved = style == .auto ? ProgramGenerator.resolvedRepProgression(inputs) : style
         let reps = (0..<workingWeeks).map { ProgramGenerator.reps(base: 8, week: $0, of: workingWeeks, style: resolved) }
         let prefix = style == .auto ? "For your goal (\(resolved.title.lowercased())): " : "Reps: "
-        return prefix + reps.map(String.init).joined(separator: " → ")
+        return prefix + reps.map(String.init).joined(separator: " → ") + "\n" + weightExample(reps: reps)
+    }
+
+    /// The same lift week by week: reps and RIR from the current choices, the weight that keeps effort equal
+    /// at each rep and RIR target (starting from 8 reps at 80 kg / 175 lb), and the volume
+    /// (sets × reps × weight) that results.
+    private func weightExample(reps: [Int]) -> String {
+        let unit = WeightUnit(rawValue: weightUnitRaw) ?? .lb
+        let baseWeight: Double = unit == .kg ? 80 : 175
+        let step: Double = unit == .kg ? 2.5 : 5
+        let sets = inputs.setsPerExercise ?? 3
+        let rirs = (0..<reps.count).map {
+            ProgramGenerator.rir(base: 2, week: $0, of: reps.count, style: inputs.rirProgression)
+        }
+        let oneRM = baseWeight * (1 + Double(reps[0] + rirs[0]) / 30.0)
+        let weights = zip(reps, rirs).map { rep, rir in
+            max((oneRM / (1 + Double(rep + rir) / 30.0) / step).rounded() * step, step)
+        }
+        let volumes = zip(reps, weights).map { Int(Double(sets * $0) * $1) }
+        let rirLine = "RIR: " + rirs.map(String.init).joined(separator: " → ")
+        let weightLine = "Weight: " + weights.map { Formatters.trimmedNumber($0, decimals: 1) }.joined(separator: " → ") + " \(unit.rawValue)"
+        let volumeLine = "Volume: " + volumes.map { $0.formatted() }.joined(separator: " → ") + " \(unit.rawValue) (\(sets) sets)"
+        return [rirLine, weightLine, volumeLine].joined(separator: "\n")
     }
 
     private func rirExample(_ style: RIRProgression) -> String {

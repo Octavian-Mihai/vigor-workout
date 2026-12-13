@@ -3,6 +3,8 @@ import Foundation
 struct ProgressionSuggestion: Equatable {
     let weightKg: Double
     let reps: Int
+    /// The plan's target reps in reserve for this exercise, when it has one.
+    var rir: Int? = nil
 }
 
 /// A starting weight for a planned exercise, worked out from how last time actually went.
@@ -57,10 +59,11 @@ enum ProgressionHintEngine {
         let lastText = "\(unit.formatNumber(best.weight)) × \(best.reps), RIR \(best.rir)"
         let deltaText = Formatters.trimmedNumber(abs(delta), decimals: 2)
         let headline: String
+        let target = "\(weightText) \(unit.rawValue) × \(targetReps) @ RIR \(targetRIR)"
         switch direction {
-        case .up: headline = "Try \(weightText) \(unit.rawValue) · up \(deltaText) from last time"
-        case .down: headline = "Try \(weightText) \(unit.rawValue) · down \(deltaText) from last time"
-        case .same: headline = "Try \(weightText) \(unit.rawValue) · same as last time"
+        case .up: headline = "Try \(target) · up \(deltaText) from last time"
+        case .down: headline = "Try \(target) · down \(deltaText) from last time"
+        case .same: headline = "Try \(target) · same as last time"
         }
         let detail = "Last time: \(lastText). For \(targetReps) \(targetReps == 1 ? "rep" : "reps") at RIR \(targetRIR), that is about \(weightText) \(unit.rawValue)."
         return PlannedWeightSuggestion(weightKg: weightKg, direction: direction, headline: headline, detail: detail)
@@ -71,8 +74,29 @@ enum ProgressionHintEngine {
         previousSessionSets: [SetLog],
         currentSessionSets: [DraftSet],
         targetReps: Int?,
+        targetRIR: Int? = nil,
         unit: WeightUnit,
         lowerIsHarder: Bool = false
+    ) -> ProgressionSuggestion? {
+        guard var result = baseSuggestion(
+            setIndex: setIndex,
+            previousSessionSets: previousSessionSets,
+            currentSessionSets: currentSessionSets,
+            targetReps: targetReps,
+            unit: unit,
+            lowerIsHarder: lowerIsHarder
+        ) else { return nil }
+        result.rir = targetRIR
+        return result
+    }
+
+    private static func baseSuggestion(
+        setIndex: Int,
+        previousSessionSets: [SetLog],
+        currentSessionSets: [DraftSet],
+        targetReps: Int?,
+        unit: WeightUnit,
+        lowerIsHarder: Bool
     ) -> ProgressionSuggestion? {
         let incrementKg = unit.toKg(unit == .kg ? 2.5 : 5.0)
         let resolvedTarget = targetReps
