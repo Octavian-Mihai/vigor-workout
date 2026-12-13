@@ -7,6 +7,7 @@ export const GEAR = [
   { id: "trapBar", title: "Trap (hex) bar", group: "Free weights" },
   { id: "kettlebell", title: "Kettlebell", group: "Free weights" },
   { id: "landmine", title: "Landmine attachment", group: "Free weights" },
+  { id: "sled", title: "Weight sled (push / pull)", group: "Free weights" },
   { id: "rack", title: "Squat / power rack", group: "Racks, benches and bars" },
   { id: "bench", title: "Adjustable bench", group: "Racks, benches and bars" },
   { id: "pullUpBar", title: "Pull-up bar", group: "Racks, benches and bars" },
@@ -239,6 +240,32 @@ const REQUIREMENTS = {
   ],
   "cable-curl": [
     "cable"
+  ],
+  "single-arm-cable-pushdown": [
+    "cable"
+  ],
+  "overhead-dumbbell-triceps-extension": [
+    "dumbbells"
+  ],
+  "incline-dumbbell-fly": [
+    "dumbbells",
+    "bench"
+  ],
+  "seated-calf-raise": [
+    "calfMachine"
+  ],
+  "machine-lateral-raise": [
+    "shoulderPress"
+  ],
+  "arnold-press": [
+    "dumbbells",
+    "bench"
+  ],
+  "sled-walk": [
+    "sled"
+  ],
+  "reverse-sled-walk": [
+    "sled"
   ],
   "barbell-curl": [
     "barbell"

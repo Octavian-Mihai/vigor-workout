@@ -583,6 +583,24 @@ enum ExerciseCatalog {
             pattern: .lunge
         ),
         CatalogExercise(
+            id: "sled-walk",
+            name: "Sled Walk",
+            category: .legs,
+            primary: [.quadriceps, .glutes],
+            secondary: [.calves, .hamstrings],
+            cues: "Load the sled and lean into the harness or handles. Drive through the legs with short, powerful steps and keep the torso braced.",
+            equipment: .machine
+        ),
+        CatalogExercise(
+            id: "reverse-sled-walk",
+            name: "Reverse Sled Walk",
+            category: .legs,
+            primary: [.quadriceps],
+            secondary: [.calves, .tibialis],
+            cues: "Face the sled and walk backwards, pulling it with straight arms. Stay tall, take controlled steps and keep tension on the quads and knees.",
+            equipment: .machine
+        ),
+        CatalogExercise(
             id: "box-jump",
             name: "Box Jump",
             category: .explosive,
@@ -921,6 +939,15 @@ enum ExerciseCatalog {
             equipment: .machine
         ),
         CatalogExercise(
+            id: "seated-calf-raise",
+            name: "Seated Calf Raise",
+            category: .legs,
+            primary: [.calves],
+            secondary: [],
+            cues: "Knees bent, pad on the thighs. Full stretch at the bottom, pause at the top; the soleus works hardest in this position.",
+            equipment: .machine
+        ),
+        CatalogExercise(
             id: "tibialis-raise",
             name: "Tibialis Raise",
             category: .legs,
@@ -1076,6 +1103,16 @@ enum ExerciseCatalog {
             equipment: .dumbbell
         ),
         CatalogExercise(
+            id: "arnold-press",
+            name: "Arnold Press",
+            category: .push,
+            primary: [.anteriorDelts, .lateralDelts],
+            secondary: [.triceps],
+            cues: "Start with palms facing you and rotate them out as you press overhead. Reverse the rotation on the way down; don’t flare the ribs.",
+            equipment: .dumbbell,
+            pattern: .verticalPush
+        ),
+        CatalogExercise(
             id: "machine-shoulder-press",
             name: "Machine Shoulder Press",
             category: .push,
@@ -1101,6 +1138,15 @@ enum ExerciseCatalog {
             secondary: [.traps],
             cues: "Lead with the elbows and keep tension through the whole arc. Stop around shoulder height; don’t swing.",
             equipment: .functionalTrainer
+        ),
+        CatalogExercise(
+            id: "machine-lateral-raise",
+            name: "Machine Lateral Raise",
+            category: .push,
+            primary: [.lateralDelts],
+            secondary: [.traps],
+            cues: "Pads on the forearms or elbows. Lead with the elbows, stop around shoulder height and control the way down.",
+            equipment: .machine
         ),
         CatalogExercise(
             id: "front-raise",
@@ -1130,6 +1176,15 @@ enum ExerciseCatalog {
             equipment: .dumbbell
         ),
         CatalogExercise(
+            id: "incline-dumbbell-fly",
+            name: "Incline Dumbbell Fly",
+            category: .push,
+            primary: [.chest],
+            secondary: [.anteriorDelts],
+            cues: "Bench at a low incline. Slight bend in the elbows, wide arc, and stop when the upper chest is stretched; don’t turn it into a press.",
+            equipment: .dumbbell
+        ),
+        CatalogExercise(
             id: "pec-deck",
             name: "Pec Deck",
             category: .push,
@@ -1146,6 +1201,24 @@ enum ExerciseCatalog {
             secondary: [],
             cues: "Elbows pinned by the sides. Full extension, then a controlled return.",
             equipment: .functionalTrainer
+        ),
+        CatalogExercise(
+            id: "single-arm-cable-pushdown",
+            name: "Single-Arm Cable Pushdown",
+            category: .push,
+            primary: [.triceps],
+            secondary: [],
+            cues: "Elbow pinned at your side. Press down to full lockout and control the way up; don’t let the shoulder drift forward.",
+            equipment: .functionalTrainer
+        ),
+        CatalogExercise(
+            id: "overhead-dumbbell-triceps-extension",
+            name: "Overhead Dumbbell Triceps Extension",
+            category: .push,
+            primary: [.triceps],
+            secondary: [],
+            cues: "Hold one dumbbell overhead with both hands. Keep the elbows pointing up, lower behind the head for a deep stretch and extend fully.",
+            equipment: .dumbbell
         ),
         CatalogExercise(
             id: "overhead-cable-triceps-extension",
@@ -1514,6 +1587,15 @@ enum ExerciseCatalog {
             secondary: [],
             cues: "Chest on the bench, arms hanging. Curl without swinging; control the stretch at the bottom.",
             equipment: .dumbbell
+        ),
+        CatalogExercise(
+            id: "bayesian-curl",
+            name: "Bayesian Curl",
+            category: .pull,
+            primary: [.biceps],
+            secondary: [],
+            cues: "Face away from a low cable, arm back behind the body. Curl without moving the upper arm; control the stretch at the bottom.",
+            equipment: .functionalTrainer
         ),
         CatalogExercise(
             id: "reverse-curl",
