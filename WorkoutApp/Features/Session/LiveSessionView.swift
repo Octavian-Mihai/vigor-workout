@@ -2060,7 +2060,7 @@ struct DrainingRestBar: View {
     static let height: CGFloat = 40
     private static let stripHeight: CGFloat = 4
     /// How thick the full-width band of color along the top is before the drained edge turns down.
-    private static let bandHeight: CGFloat = 55
+    private static let bandHeight: CGFloat = 51
 
     let remaining: Int
     let total: Int
@@ -2068,9 +2068,10 @@ struct DrainingRestBar: View {
     let overtime: Bool
     let accent: Color
 
+    /// Beat phase, only meaningful while `beating`.
     @State private var pulse = false
-    /// Once rest is over the green light beats with the seconds for two seconds, then holds still.
-    @State private var settled = false
+    /// True while the bar is actively beating. Idle never beats; green beats for its first two seconds only.
+    @State private var beating = false
 
     /// Where the bar should be one second from now, so the 1s linear animation lands on the next tick.
     private var fraction: CGFloat {
@@ -2081,8 +2082,12 @@ struct DrainingRestBar: View {
     }
 
     private var urgent: Bool { running && !overtime && remaining <= 10 }
-    /// Only a running timer ever pulses: the red warning, and the green light for its first two seconds.
-    private var pulsing: Bool { running && (urgent || (overtime && !settled)) }
+    /// 0 = still (idle, paused, or plenty of time left), 1 = red warning beat, 2 = green "rest over" beat.
+    private var beatMode: Int {
+        guard running else { return 0 }
+        if overtime { return 2 }
+        return urgent ? 1 : 0
+    }
 
     private var barColor: Color {
         if overtime { return .green }
@@ -2111,25 +2116,14 @@ struct DrainingRestBar: View {
                         CurvedDrain(edgeX: edge, bandHeight: Self.bandHeight)
                             .blur(radius: 1.5)
                     }
-                    .shadow(color: barColor.opacity(running ? 0.45 : 0), radius: pulsing && pulse ? 6 : 3, y: 0)
-                    .opacity(pulsing ? (pulse ? 1 : 0.75) : 1)
+                    .shadow(color: barColor.opacity(running ? 0.45 : 0), radius: beating && pulse ? 6 : 3, y: 0)
+                    .opacity(beating ? (pulse ? 1 : 0.75) : 1)
                     .animation(running && !overtime ? .linear(duration: 1) : .easeOut(duration: 0.3), value: fraction)
                     .animation(.easeInOut(duration: 0.4), value: barColor)
             }
         }
         .allowsHitTesting(false)
-        .onAppear { startPulse() }
-        .onChange(of: pulsing) { _, _ in startPulse() }
-        .task(id: overtime) {
-            settled = false
-            guard overtime else { return }
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.3)) {
-                settled = true
-                pulse = true
-            }
-        }
+        .task(id: beatMode) { await runBeat() }
         .accessibilityHidden(true)
     }
 
@@ -2164,12 +2158,26 @@ struct DrainingRestBar: View {
         }
     }
 
-    private func startPulse() {
-        pulse = false
-        guard pulsing else { return }
-        withAnimation(.easeInOut(duration: urgent ? 0.4 : 0.5).repeatForever(autoreverses: true)) {
-            pulse = true
+    /// Drives the beat by hand instead of a repeat-forever animation (those are hard to stop once running).
+    /// Red beats until the timer ends; green beats once a second for two seconds and then holds still.
+    private func runBeat() async {
+        let mode = beatMode
+        guard mode != 0 else {
+            beating = false
+            pulse = false
+            return
         }
+        let period = mode == 1 ? 0.4 : 0.5
+        let deadline: Date? = mode == 2 ? Date().addingTimeInterval(2) : nil
+        pulse = false
+        beating = true
+        while !Task.isCancelled {
+            if let deadline, Date() >= deadline { break }
+            withAnimation(.easeInOut(duration: period)) { pulse.toggle() }
+            try? await Task.sleep(nanoseconds: UInt64(period * 1_000_000_000))
+        }
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.3)) { beating = false }
     }
 }
 
