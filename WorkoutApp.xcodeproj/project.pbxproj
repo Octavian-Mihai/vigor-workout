@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E3D000000000000000000010 /* Exercise3DMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000030 /* Exercise3DMap.swift */; };
+		E3D000000000000000000011 /* Exercise3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000031 /* Exercise3DView.swift */; };
+		E3D000000000000000000012 /* ExerciseLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000032 /* ExerciseLibrary.swift */; };
+		E3D000000000000000000013 /* ExerciseMesh.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000033 /* ExerciseMesh.swift */; };
+		E3D000000000000000000014 /* ExercisePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000034 /* ExercisePlayer.swift */; };
+		E3D000000000000000000015 /* ExercisePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000035 /* ExercisePlayerView.swift */; };
+		E3D000000000000000000016 /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000036 /* Studio.swift */; };
+		E3D000000000000000000001 /* Exercise3DData in Resources */ = {isa = PBXBuildFile; fileRef = E3D000000000000000000002 /* Exercise3DData */; };
 		0126B85EECC64319AB90AEC1 /* CustomExercisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7963774C6CCC3129D3129F2C /* CustomExercisesView.swift */; };
 		0439670D598EB087C65C1C5B /* ProgramListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E870781319990B4023EBB2EA /* ProgramListView.swift */; };
 		083063D580CE8FA180F346AC /* LiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45807FC427FAE0EEE6D1465B /* LiveSessionView.swift */; };
@@ -194,6 +202,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E3D000000000000000000030 /* Exercise3DMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise3DMap.swift; sourceTree = "<group>"; };
+		E3D000000000000000000031 /* Exercise3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise3DView.swift; sourceTree = "<group>"; };
+		E3D000000000000000000032 /* ExerciseLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLibrary.swift; sourceTree = "<group>"; };
+		E3D000000000000000000033 /* ExerciseMesh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseMesh.swift; sourceTree = "<group>"; };
+		E3D000000000000000000034 /* ExercisePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePlayer.swift; sourceTree = "<group>"; };
+		E3D000000000000000000035 /* ExercisePlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePlayerView.swift; sourceTree = "<group>"; };
+		E3D000000000000000000036 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
+		E3D000000000000000000002 /* Exercise3DData */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Exercise3DData; sourceTree = SOURCE_ROOT; };
 		00E4EB5C27A86B9434FB5B96 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0662255441A822F38E051DE0 /* ExercisePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePreviewSheet.swift; sourceTree = "<group>"; };
 		06E683E77D158F57A447DF81 /* WorkoutApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutApp.swift; sourceTree = "<group>"; };
@@ -359,6 +375,28 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		E3D000000000000000000003 /* Exercise3D */ = {
+			isa = PBXGroup;
+			children = (
+				E3D000000000000000000030 /* Exercise3DMap.swift */,
+				E3D000000000000000000031 /* Exercise3DView.swift */,
+				E3D000000000000000000004 /* Player */,
+			);
+			path = Exercise3D;
+			sourceTree = "<group>";
+		};
+		E3D000000000000000000004 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				E3D000000000000000000032 /* ExerciseLibrary.swift */,
+				E3D000000000000000000033 /* ExerciseMesh.swift */,
+				E3D000000000000000000034 /* ExercisePlayer.swift */,
+				E3D000000000000000000035 /* ExercisePlayerView.swift */,
+				E3D000000000000000000036 /* Studio.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
 		07D879C7EB19D670762A3458 /* WorkoutAppTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -566,6 +604,7 @@
 		9FD0E0D7A5A2227247D767EE /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				E3D000000000000000000003 /* Exercise3D */,
 				A7DFEC5CB1547C49AFA42069 /* ActivityDetail */,
 				9DCFC5796691C360C9E37B07 /* CheckIn */,
 				E3E963CB8625B5D712A5F318 /* Home */,
@@ -587,6 +626,7 @@
 				3BFAF25130681FB600A88751 /* VIGOR-Watch-App-Watch-App-Info.plist */,
 				8FD5C137CF957DBB6F5FB420 /* Contract */,
 				2A0855B4E2B9D687EEBDF6C0 /* WorkoutApp */,
+				E3D000000000000000000002 /* Exercise3DData */,
 				07D879C7EB19D670762A3458 /* WorkoutAppTests */,
 				E88556D062811818B31AEC36 /* WorkoutAppUITests */,
 				FC4DCD3476C6BB944E6CB930 /* WorkoutWidgets */,
@@ -906,6 +946,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2CD05DF0BE34C4716D2B344B /* Assets.xcassets in Resources */,
+				E3D000000000000000000001 /* Exercise3DData in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -949,6 +990,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E3D000000000000000000010 /* Exercise3DMap.swift in Sources */,
+				E3D000000000000000000011 /* Exercise3DView.swift in Sources */,
+				E3D000000000000000000012 /* ExerciseLibrary.swift in Sources */,
+				E3D000000000000000000013 /* ExerciseMesh.swift in Sources */,
+				E3D000000000000000000014 /* ExercisePlayer.swift in Sources */,
+				E3D000000000000000000015 /* ExercisePlayerView.swift in Sources */,
+				E3D000000000000000000016 /* Studio.swift in Sources */,
 				2363FE82BB839706124D2492 /* AccentPickerDashboard.swift in Sources */,
 				E5C73BD1C680B0E7E39687EB /* CheckInInsights.swift in Sources */,
 				1CE2D5F72E58771B25779EC4 /* CheckInReminder.swift in Sources */,

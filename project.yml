@@ -18,6 +18,11 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: WorkoutApp
+        excludes:
+          - "**/LICENSE.txt"
+      - path: Exercise3DData
+        type: folder
+        buildPhase: resources
     settings:
       base:
         INFOPLIST_FILE: Info.plist

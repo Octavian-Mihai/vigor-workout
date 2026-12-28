@@ -15,12 +15,7 @@ struct ExercisePreviewSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    ExercisePhotoView(
-                        assetName: ExerciseCatalog.imageAssetName(for: exercise),
-                        caption: exercise.name,
-                        symbolName: "figure.strengthtraining.traditional",
-                        showCaption: false
-                    )
+                    ExerciseVisualView(exercise: exercise)
 
                     ExercisePreviewHeader(name: exercise.name, equipmentTitle: exercise.equipment.displayTitle)
 
