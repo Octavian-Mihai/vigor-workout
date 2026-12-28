@@ -36,8 +36,12 @@ enum AssistedLoad {
 /// Lifts done with body weight alone: no weight is entered, and sets are logged as 0.
 /// Added weight belongs to the exercise's own weighted entry, such as Weighted Pull-Up.
 enum BodyweightOnly {
+    private static let names: Set<String> = [
+        "pull-up", "chin-up", "dips", "push-up", "inverted row", "pistol squat", "nordic curl",
+    ]
+
     static func contains(_ exerciseName: String) -> Bool {
-        exerciseName.lowercased() == "pull-up"
+        names.contains(exerciseName.lowercased())
     }
 }
 

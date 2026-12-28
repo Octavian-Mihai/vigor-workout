@@ -448,8 +448,12 @@ struct ExerciseRenameMigrationTests {
 
 @Suite("Bodyweight-only lifts")
 struct BodyweightOnlyTests {
-    @Test func onlyThePlainPullUpTakesNoWeight() {
-        #expect(BodyweightOnly.contains("Pull-Up"))
+    @Test func onlyThePlainLiftsTakeNoWeight() {
+        for name in ["Pull-Up", "Chin-Up", "Dips", "Push-Up", "Inverted Row", "Pistol Squat", "Nordic Curl"] {
+            #expect(BodyweightOnly.contains(name))
+            #expect(ExerciseCatalog.match(name: name) != nil)
+        }
+        #expect(!BodyweightOnly.contains("Dip Machine"))
         #expect(!BodyweightOnly.contains("Weighted Pull-Up"))
         #expect(!BodyweightOnly.contains("Assisted Pull-Up"))
         #expect(ExerciseCatalog.match(name: "Weighted Pull-Up")?.id == "weighted-pull-up")
