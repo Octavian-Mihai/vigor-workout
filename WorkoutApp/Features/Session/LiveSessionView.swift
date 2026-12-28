@@ -388,6 +388,8 @@ final class SessionController: ObservableObject {
     func logSet(exerciseID: UUID, weightKg: Double, reps: Int, rir: Int) {
         guard let index = exercises.firstIndex(where: { $0.id == exerciseID }) else { return }
         let exercise = exercises[index]
+        // Also covers sets sent from the watch, which always carry a weight.
+        let weightKg = BodyweightOnly.contains(exercise.name) ? 0 : weightKg
         let set = DraftSet(weightKg: weightKg, reps: reps, rir: rir)
         exercises[index].logged.append(set)
         let estimate = OneRM.estimate(exerciseName: exercise.name, weight: weightKg, reps: reps, rir: rir)
@@ -1045,14 +1047,19 @@ struct LiveSessionView: View {
         }
     }
 
+    private func isWeightless(_ exerciseID: UUID) -> Bool {
+        controller.exercises.first { $0.id == exerciseID }.map { BodyweightOnly.contains($0.name) } ?? false
+    }
+
     private func completeSet(exerciseID: UUID) {
         let draft = controller.draft(for: exerciseID)
         let weightText = draft.weightText
         let repsText = draft.repsText
-        let weight = Double(weightText) ?? 0
+        let weightless = isWeightless(exerciseID)
+        let weight = weightless ? 0 : Double(weightText) ?? 0
         let reps = Int(repsText) ?? 0
         let rir = draft.rir
-        guard weight > 0, reps > 0 else { return }
+        guard weightless || weight > 0, reps > 0 else { return }
         controller.logSet(
             exerciseID: exerciseID,
             weightKg: unit.toKg(weight),
@@ -1066,9 +1073,10 @@ struct LiveSessionView: View {
 
     private func saveLoggedSet(exerciseID: UUID, setID: UUID) {
         let draft = controller.loggedEdits[setID] ?? controller.draft(for: exerciseID)
-        let weight = Double(draft.weightText) ?? 0
+        let weightless = isWeightless(exerciseID)
+        let weight = weightless ? 0 : Double(draft.weightText) ?? 0
         let reps = Int(draft.repsText) ?? 0
-        guard weight > 0, reps > 0 else { return }
+        guard weightless || weight > 0, reps > 0 else { return }
         controller.updateSet(
             exerciseID: exerciseID,
             setID: setID,
@@ -1599,7 +1607,8 @@ struct SessionExerciseCard: View {
                             onRepsTap: {
                                 controller.ensureLoggedEdit(exerciseID: exercise.id, setID: set.id, unit: unit)
                                 controller.focusedField = .reps(exercise.id, setID: set.id)
-                            }
+                            },
+                            weightless: BodyweightOnly.contains(live.name)
                         )
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 4))
                         .listRowBackground(
@@ -1653,7 +1662,8 @@ struct SessionExerciseCard: View {
                     controller.ensureDraft(for: exercise.id, unit: unit, previousSets: previousSets)
                     controller.focusedField = .reps(exercise.id, setID: nil)
                 },
-                isCurrent: true
+                isCurrent: true,
+                weightless: BodyweightOnly.contains(live.name)
             )
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
@@ -1684,7 +1694,8 @@ struct SessionExerciseCard: View {
                     repsFocused: false,
                     onPreviousTap: {},
                     onWeightTap: {},
-                    onRepsTap: {}
+                    onRepsTap: {},
+                    weightless: BodyweightOnly.contains(live.name)
                 )
                 .padding(.horizontal, 6)
                 .padding(.vertical, 4)
@@ -1878,6 +1889,8 @@ private struct SetGridRow: View {
     var onRepsTap: () -> Void
     /// The set being entered right now: drawn bright so it stands out from the planned ones below.
     var isCurrent = false
+    /// Body weight only: the weight cell reads "BW" and leads to reps.
+    var weightless = false
     @Environment(AppTheme.self) private var theme
 
     var body: some View {
@@ -1905,10 +1918,10 @@ private struct SetGridRow: View {
                 .frame(width: 88, alignment: .center)
 
             inputCell(
-                value: weightText,
+                value: weightless ? "BW" : weightText,
                 placeholder: "—",
-                focused: weightFocused,
-                action: onWeightTap
+                focused: weightFocused && !weightless,
+                action: weightless ? onRepsTap : onWeightTap
             )
             .frame(maxWidth: .infinity)
 
@@ -1922,14 +1935,14 @@ private struct SetGridRow: View {
     private var previousCell: some View {
         Button(action: onPreviousTap) {
             if showSuggestion, let suggestion {
-                Text("\(unit.formatNumber(suggestion.weightKg)) × \(suggestion.reps)" + (suggestion.rir.map { " @ RIR \($0)" } ?? ""))
+                Text((weightless ? "" : "\(unit.formatNumber(suggestion.weightKg)) × ") + "\(suggestion.reps)" + (suggestion.rir.map { " @ RIR \($0)" } ?? ""))
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(accent)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             } else if let previousSet {
                 HStack(spacing: 4) {
-                    Text("\(unit.formatNumber(previousSet.weight)) × \(previousSet.reps)")
+                    Text(weightless ? "\(previousSet.reps)" : "\(unit.formatNumber(previousSet.weight)) × \(previousSet.reps)")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

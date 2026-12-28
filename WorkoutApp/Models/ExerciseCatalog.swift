@@ -1348,6 +1348,16 @@ enum ExerciseCatalog {
             equipment: .bodyweight
         ),
         CatalogExercise(
+            id: "weighted-pull-up",
+            name: "Weighted Pull-Up",
+            category: .pull,
+            primary: [.lats],
+            secondary: [.biceps, .rhomboids],
+            cues: "Pull-up with a plate on a dip belt or a dumbbell between your feet. Dead hang to chin over the bar; log the added weight only.",
+            equipment: .bodyweight,
+            imageAssetName: "exercise-pull-up"
+        ),
+        CatalogExercise(
             id: "assisted-pull-up",
             name: "Assisted Pull-Up",
             category: .pull,
@@ -1406,13 +1416,13 @@ enum ExerciseCatalog {
             pattern: .pullAccessory
         ),
         CatalogExercise(
-            id: "behind-the-back-lat-spread",
-            name: "Behind-the-Back Lat Spread",
+            id: "reverse-wing-spread",
+            name: "Reverse Wing Spread",
             category: .pull,
-            primary: [.lats],
-            secondary: [.rhomboids],
-            cues: "Hands behind your lower back. Drive the elbows out and forward into a reverse lat spread, rotating the shoulders inward; hold, then relax.",
-            equipment: .bodyweight,
+            primary: [.posteriorDelts, .rhomboids],
+            secondary: [.traps],
+            cues: "Hands behind your lower back, cable in front clipped to both elbows. Draw the elbows back and squeeze the shoulder blades, then return slowly.",
+            equipment: .functionalTrainer,
             pattern: .otherIsolation
         ),
         CatalogExercise(
@@ -1778,7 +1788,10 @@ enum ExerciseCatalog {
     }
 
     /// Exercises removed from the catalog, and the name that replaced each one.
-    static let renamedExercises = ["Machine Press": "Machine Chest Press"]
+    static let renamedExercises = [
+        "Machine Press": "Machine Chest Press",
+        "Behind-the-Back Lat Spread": "Reverse Wing Spread",
+    ]
 
     static func currentName(for name: String) -> String {
         renamedExercises.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value ?? name

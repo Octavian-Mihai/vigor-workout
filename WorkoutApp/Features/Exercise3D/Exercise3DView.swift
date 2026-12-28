@@ -58,6 +58,9 @@ private struct Exercise3DView: View {
 
     private var sex: ExerciseSex { ExerciseSex(rawValue: sexRaw) ?? .male }
 
+    /// "Rushing the reps" applies to any lift, so it is not listed.
+    private var mistakes: [Exercise.Mistake] { exercise.mistakes.filter { $0.label != "Rushing the reps" } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if showPhoto {
@@ -112,14 +115,14 @@ private struct Exercise3DView: View {
                 .disabled(showPhoto)
             }
 
-            if !showPhoto && !exercise.mistakes.isEmpty {
+            if !showPhoto && !mistakes.isEmpty {
                 Text("Common mistakes")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
-                        ForEach(exercise.mistakes) { item in
+                        ForEach(mistakes) { item in
                             Button(item.label) {
                                 mistake = mistake == item ? nil : item
                                 showWrong = true

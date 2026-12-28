@@ -852,34 +852,6 @@
   "set": "z_vigor"
  },
  {
-  "id": "behind-the-back-lat-spread",
-  "name": "Behind-the-Back Lat Spread",
-  "muscles": [
-   {
-    "name": "Lats",
-    "share": 1.0
-   },
-   {
-    "name": "Upper Back",
-    "share": 0.5
-   },
-   {
-    "name": "Rear Delts",
-    "share": 0.3
-   }
-  ],
-  "mistakes": [
-   {
-    "id": "tempo",
-    "label": "Rushing the reps",
-    "region": "torso"
-   }
-  ],
-  "frames": 114,
-  "fps": 30,
-  "set": "z_vigor"
- },
- {
   "id": "lying-dumbbell-shoulder-rotation",
   "name": "Lying Dumbbell Shoulder Rotation",
   "muscles": [
@@ -928,6 +900,34 @@
    }
   ],
   "frames": 84,
+  "fps": 30,
+  "set": "z_vigor"
+ },
+ {
+  "id": "reverse-wing-spread",
+  "name": "Reverse Wing Spread",
+  "muscles": [
+   {
+    "name": "Rear Delts",
+    "share": 1.0
+   },
+   {
+    "name": "Traps",
+    "share": 0.7
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.7
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ],
+  "frames": 108,
   "fps": 30,
   "set": "z_vigor"
  }

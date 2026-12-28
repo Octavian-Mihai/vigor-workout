@@ -33,6 +33,14 @@ enum AssistedLoad {
     }
 }
 
+/// Lifts done with body weight alone: no weight is entered, and sets are logged as 0.
+/// Added weight belongs to the exercise's own weighted entry, such as Weighted Pull-Up.
+enum BodyweightOnly {
+    static func contains(_ exerciseName: String) -> Bool {
+        exerciseName.lowercased() == "pull-up"
+    }
+}
+
 enum OneRM {
     static func estimate(exerciseName: String, weight: Double, reps: Int, rir: Int) -> Double {
         estimate(

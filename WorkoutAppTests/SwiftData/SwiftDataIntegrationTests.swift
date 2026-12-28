@@ -445,3 +445,13 @@ struct ExerciseRenameMigrationTests {
         #expect(ExerciseCatalog.match(name: "Machine Press")?.id == "machine-chest-press")
     }
 }
+
+@Suite("Bodyweight-only lifts")
+struct BodyweightOnlyTests {
+    @Test func onlyThePlainPullUpTakesNoWeight() {
+        #expect(BodyweightOnly.contains("Pull-Up"))
+        #expect(!BodyweightOnly.contains("Weighted Pull-Up"))
+        #expect(!BodyweightOnly.contains("Assisted Pull-Up"))
+        #expect(ExerciseCatalog.match(name: "Weighted Pull-Up")?.id == "weighted-pull-up")
+    }
+}

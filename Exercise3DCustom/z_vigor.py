@@ -108,8 +108,16 @@ ex('Ab Wheel', 'co hf.5 la.5 tr.3', [dict(lean=58, hf=58, kb=90, h=(.11, .12, .4
    {'pin': (0, .09, 0), 'fw': .06, 'ap': 66, 'th': (-1, 0, 0), 'el': (.5, 0, -1), 'bend': 6}, root='pin', at='knees', leg='fk', arm='ik', hand='w', rig='grip', gear=wheel, camera=(1, .22, .5))
 
 def behind(el, sh): return dict(h=(-.085, -.40, -.155), el=el, sh=sh)
-ex('Behind-the-Back Lat Spread', 'la ub.5 rd.3', [behind((.45, 0, -1), (0, 0, -.01)), behind((1, 0, .25), (-.012, 0, .03))], 3.8, REP,
-   {**ir.SW, 'th': (-.3, 1, 0)}, arm='ik', rig='palm', camera=(.45, .2, -1))
+def elbow_cable(g):
+    E = lambda k, i: g.at('elbow' + k, i)
+    join = lambda i: V(0, (E('L', i)[1] + E('R', i)[1]) / 2, .58)
+    p = g.tower(1.15, 1.12, back=1); g.cable(p, join)
+    for k in 'LR':
+        g.rod(join, lambda i, k=k: E(k, i), .006, DARK)
+        g.move(0, .10, .10, STRAP, lambda i, k=k: E(k, i) + V(0, -.028, 0), lambda i, k=k: E(k, i) + V(0, .028, 0))
+# the cable pulls the elbows forwards; they are drawn back and the shoulder blades squeeze
+ex('Reverse Wing Spread', 'rd tp.7 ub.7', [behind((1, 0, .25), (-.012, 0, .03)), behind((.4, 0, -1), (0, 0, -.03))], 3.6, REP,
+   {**ir.SW, 'th': (-.3, 1, 0)}, arm='ik', rig='palm', gear=elbow_cable, camera=(1, .25, -.35))
 def arm_l(el): return {**up_(0), 'uL': (1, -.015, 0), 'ebL': 90, 'elL': el, 'twL': 92}
 # elbow out to the side on the floor; the forearm turns from beside the head, past the ceiling, towards the hips
 ex('Lying Dumbbell Shoulder Rotation', 'rd ch.4 la.4', [arm_l((0, -.08, 1)), arm_l((0, -1, 0)), arm_l((0, -.08, -1))], 5.0,

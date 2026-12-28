@@ -95,6 +95,7 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
         "close-grip-lat-pulldown": [.latPulldown],
         "wide-grip-lat-pulldown": [.latPulldown],
         "pull-up": [.pullUpBar],
+        "weighted-pull-up": [.pullUpBar],
         "chin-up": [.pullUpBar],
         "assisted-pull-up": [.assistedPullUp],
         "seated-cable-row": [.cable],

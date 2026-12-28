@@ -4223,6 +4223,56 @@
   "set": "l_pulls"
  },
  {
+  "id": "weighted-pull-ups",
+  "name": "Weighted Pull Ups",
+  "muscles": [
+   {
+    "name": "Lats",
+    "share": 1.0
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.8
+   },
+   {
+    "name": "Biceps",
+    "share": 0.7
+   },
+   {
+    "name": "Rear Delts",
+    "share": 0.4
+   },
+   {
+    "name": "Forearms",
+    "share": 0.5
+   },
+   {
+    "name": "Traps",
+    "share": 0.3
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "half",
+    "label": "Chin stays below the bar",
+    "region": "elbows"
+   },
+   {
+    "id": "neck",
+    "label": "Chin reaches for the bar",
+    "region": "neck"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ],
+  "frames": 102,
+  "fps": 30,
+  "set": "l_pulls"
+ },
+ {
   "id": "machine-assisted-pull-up",
   "name": "Machine Assisted Pull Up",
   "muscles": [
@@ -5999,34 +6049,6 @@
   "set": "z_vigor"
  },
  {
-  "id": "behind-the-back-lat-spread",
-  "name": "Behind-the-Back Lat Spread",
-  "muscles": [
-   {
-    "name": "Lats",
-    "share": 1.0
-   },
-   {
-    "name": "Upper Back",
-    "share": 0.5
-   },
-   {
-    "name": "Rear Delts",
-    "share": 0.3
-   }
-  ],
-  "mistakes": [
-   {
-    "id": "tempo",
-    "label": "Rushing the reps",
-    "region": "torso"
-   }
-  ],
-  "frames": 114,
-  "fps": 30,
-  "set": "z_vigor"
- },
- {
   "id": "lying-dumbbell-shoulder-rotation",
   "name": "Lying Dumbbell Shoulder Rotation",
   "muscles": [
@@ -6075,6 +6097,34 @@
    }
   ],
   "frames": 84,
+  "fps": 30,
+  "set": "z_vigor"
+ },
+ {
+  "id": "reverse-wing-spread",
+  "name": "Reverse Wing Spread",
+  "muscles": [
+   {
+    "name": "Rear Delts",
+    "share": 1.0
+   },
+   {
+    "name": "Traps",
+    "share": 0.7
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.7
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ],
+  "frames": 108,
   "fps": 30,
   "set": "z_vigor"
  }
