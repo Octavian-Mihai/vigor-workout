@@ -406,3 +406,42 @@ struct ActiveWorkoutPersistenceTests {
         #expect(ActiveWorkoutPersistence.load() == nil)
     }
 }
+
+@Suite("Exercise rename migration", .serialized)
+@MainActor
+struct ExerciseRenameMigrationTests {
+    @Test("saved Machine Press data moves to Machine Chest Press")
+    func renamesProgramSetAndWarmup() throws {
+        let context = try makeInMemoryContext()
+
+        let exercise = DayExercise(
+            name: "Machine Press",
+            primaryMuscles: ["Chest"],
+            secondaryMuscles: ["Triceps"],
+            targetSets: 3,
+            targetReps: 8,
+            sortIndex: 0
+        )
+        context.insert(exercise)
+        let set = SetLog(
+            exerciseName: "Machine Press",
+            primaryMuscles: ["Chest"],
+            secondaryMuscles: ["Triceps"],
+            weight: 50,
+            reps: 8,
+            rir: 2
+        )
+        context.insert(set)
+        let session = WorkoutSession(source: SessionSource.empty)
+        session.warmups = [WarmupLog(exerciseName: "Machine Press", weightKg: 20, reps: 10, loggedAt: Date())]
+        context.insert(session)
+        try context.save()
+
+        ExerciseRenameMigration.run(in: context)
+
+        #expect(exercise.name == "Machine Chest Press")
+        #expect(set.exerciseName == "Machine Chest Press")
+        #expect(session.warmups.map(\.exerciseName) == ["Machine Chest Press"])
+        #expect(ExerciseCatalog.match(name: "Machine Press")?.id == "machine-chest-press")
+    }
+}

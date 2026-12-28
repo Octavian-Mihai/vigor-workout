@@ -137,6 +137,7 @@ struct RootTabView: View {
             }
         }
         .task {
+            ExerciseRenameMigration.run(in: modelContext)
             sessionStore.restoreIfNeeded(context: modelContext)
         }
         .task {

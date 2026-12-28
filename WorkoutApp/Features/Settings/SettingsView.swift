@@ -234,6 +234,9 @@ struct SettingsView: View {
                         }
                     }
                     .foregroundStyle(.primary)
+                    NavigationLink("Licenses") {
+                        LicensesView()
+                    }
                     HStack {
                         Text("Version")
                         Spacer()
@@ -359,4 +362,82 @@ struct PrivacyInfoView: View {
         }
         .compactNavigationTitle("Privacy")
     }
+}
+
+/// The MIT notices for the 3D exercise data have to ship with the app. They are written out here
+/// so the screen is complete even in a build made without `Exercise3DData`.
+struct LicensesView: View {
+    var body: some View {
+        List {
+            Section("talktofit-3d-exercises") {
+                licenseText(Self.talkToFit)
+            }
+            Section("gym3d") {
+                licenseText(Self.gym3d)
+            }
+        }
+        .compactNavigationTitle("Licenses")
+    }
+
+    private func licenseText(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+    }
+
+    /// Joins the hard-wrapped lines of each paragraph so the text flows to the screen width.
+    private static func reflowed(_ text: String) -> String {
+        text.components(separatedBy: "\n\n")
+            .map { $0.replacingOccurrences(of: "\n", with: " ") }
+            .joined(separator: "\n\n")
+    }
+
+    private static let talkToFit = reflowed("""
+        MIT License
+
+        Copyright (c) 2026 Mustafa Cihat Aykaş
+
+        Permission is hereby granted, free of charge, to any person obtaining a copy
+        of this software and associated documentation files (the "Software"), to deal
+        in the Software without restriction, including without limitation the rights
+        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+        copies of the Software, and to permit persons to whom the Software is
+        furnished to do so, subject to the following conditions:
+
+        The above copyright notice and this permission notice shall be included in all
+        copies or substantial portions of the Software.
+
+        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+        OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+        SOFTWARE.
+        """)
+
+    private static let gym3d = reflowed("""
+        MIT License
+
+        Copyright (c) 2026 devteamdrew
+
+        Permission is hereby granted, free of charge, to any person obtaining a copy
+        of this software and associated documentation files (the "Software"), to deal
+        in the Software without restriction, including without limitation the rights
+        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+        copies of the Software, and to permit persons to whom the Software is
+        furnished to do so, subject to the following conditions:
+
+        The above copyright notice and this permission notice shall be included in all
+        copies or substantial portions of the Software.
+
+        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+        OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+        SOFTWARE.
+        """)
 }

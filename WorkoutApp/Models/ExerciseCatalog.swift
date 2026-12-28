@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 enum MuscleGroup: String, CaseIterable, Identifiable, Codable {
     case chest = "Chest"
@@ -1031,15 +1032,6 @@ enum ExerciseCatalog {
             equipment: .dumbbell
         ),
         CatalogExercise(
-            id: "machine-press",
-            name: "Machine Press",
-            category: .push,
-            primary: [.chest],
-            secondary: [.triceps, .anteriorDelts],
-            cues: "Set the seat so the handles line up with mid-chest. Shoulder blades back, press smoothly, and don’t let the shoulders roll forward.",
-            equipment: .machine
-        ),
-        CatalogExercise(
             id: "machine-chest-press",
             name: "Machine Chest Press",
             category: .push,
@@ -1414,6 +1406,26 @@ enum ExerciseCatalog {
             pattern: .pullAccessory
         ),
         CatalogExercise(
+            id: "behind-the-back-lat-spread",
+            name: "Behind-the-Back Lat Spread",
+            category: .pull,
+            primary: [.lats],
+            secondary: [.rhomboids],
+            cues: "Hands behind your lower back. Drive the elbows out and forward into a reverse lat spread, rotating the shoulders inward; hold, then relax.",
+            equipment: .bodyweight,
+            pattern: .otherIsolation
+        ),
+        CatalogExercise(
+            id: "lying-dumbbell-shoulder-rotation",
+            name: "Lying Dumbbell Shoulder Rotation",
+            category: .pull,
+            primary: [.posteriorDelts],
+            secondary: [.anteriorDelts],
+            cues: "Lie flat, upper arm out to the side, elbow bent 90°. Lower the dumbbell back beside your head, then forward towards your hips. Go light and stay pain-free.",
+            equipment: .dumbbell,
+            pattern: .otherIsolation
+        ),
+        CatalogExercise(
             id: "chin-up",
             name: "Chin-Up",
             category: .pull,
@@ -1765,8 +1777,15 @@ enum ExerciseCatalog {
         }
     }
 
+    /// Exercises removed from the catalog, and the name that replaced each one.
+    static let renamedExercises = ["Machine Press": "Machine Chest Press"]
+
+    static func currentName(for name: String) -> String {
+        renamedExercises.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value ?? name
+    }
+
     static func match(name: String) -> CatalogExercise? {
-        let key = name.lowercased()
+        let key = currentName(for: name).lowercased()
         return all.first { $0.name.lowercased() == key }
     }
 
@@ -1813,5 +1832,33 @@ extension CatalogExercise {
              .antiExtension, .flexion, .rotation:
             return .isolation
         }
+    }
+}
+
+/// Rewrites saved data that still uses a removed exercise name, so its history and records
+/// stay with the replacement. Safe to run on every launch (a restored backup can bring old names back).
+enum ExerciseRenameMigration {
+    @MainActor
+    static func run(in context: ModelContext) {
+        for (old, new) in ExerciseCatalog.renamedExercises {
+            let exercises = FetchDescriptor<DayExercise>(predicate: #Predicate { $0.name == old })
+            for exercise in (try? context.fetch(exercises)) ?? [] {
+                exercise.name = new
+            }
+            let sets = FetchDescriptor<SetLog>(predicate: #Predicate { $0.exerciseName == old })
+            for set in (try? context.fetch(sets)) ?? [] {
+                set.exerciseName = new
+            }
+            let sessions = FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.warmupsJSON != "" })
+            for session in (try? context.fetch(sessions)) ?? [] {
+                var warmups = session.warmups
+                guard warmups.contains(where: { $0.exerciseName == old }) else { continue }
+                for index in warmups.indices where warmups[index].exerciseName == old {
+                    warmups[index].exerciseName = new
+                }
+                session.warmups = warmups
+            }
+        }
+        if context.hasChanges { try? context.save() }
     }
 }

@@ -1967,21 +1967,6 @@
     "cues": "Set the bar path over the nipple line. Lower under control and press without bouncing off the safety catches."
   },
   {
-    "id": "machine-press",
-    "name": "Machine Press",
-    "category": "Push",
-    "primary": [
-      "Chest"
-    ],
-    "secondary": [
-      "Triceps",
-      "Anterior Delts"
-    ],
-    "equipment": "machine",
-    "image": "machine-press.jpg",
-    "cues": "Set the seat so the handles line up with mid-chest. Shoulder blades back, press smoothly, and don\u2019t let the shoulders roll forward."
-  },
-  {
     "id": "dip-machine",
     "name": "Dip Machine",
     "category": "Push",

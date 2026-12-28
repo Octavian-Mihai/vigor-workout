@@ -118,7 +118,7 @@ enum ProgramGenerator {
             switch self {
             case .horizontalPush:
                 return ["barbell-bench-press", "incline-dumbbell-press", "machine-chest-press", "dumbbell-bench-press",
-                        "incline-barbell-bench-press", "machine-press", "smith-machine-bench-press", "dips", "push-up"]
+                        "incline-barbell-bench-press", "smith-machine-bench-press", "dips", "push-up"]
             case .verticalPush:
                 return ["overhead-press", "dumbbell-shoulder-press", "machine-shoulder-press", "landmine-press"]
             case .verticalPull:

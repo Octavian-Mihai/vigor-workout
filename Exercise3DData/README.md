@@ -1,2 +1,2 @@
-3D exercise data. Fill this folder with `python3 scripts/fetch_3d_exercises.py`, then build.
-Without it the app shows the exercise photos.
+3D exercise data, committed so a fresh clone builds with 3D. MIT licences: `LICENSE.txt` and `equipment/gym3d-LICENSE.txt`.
+To regenerate it, run `python3 scripts/fetch_3d_exercises.py`, then build.

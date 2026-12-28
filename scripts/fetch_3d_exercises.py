@@ -17,6 +17,7 @@ TAG = "v2.0.2"
 ROOT = Path(__file__).resolve().parent.parent
 MAP = ROOT / "WorkoutApp/Features/Exercise3D/Exercise3DMap.swift"
 OUT = ROOT / "Exercise3DData"
+CUSTOM = ROOT / "Exercise3DCustom"  # VIGOR's own movements
 
 
 def main():
@@ -26,20 +27,24 @@ def main():
         subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", TAG, REPO, str(src)], check=True)
         data = src / "data"
         catalog = [e for e in json.loads((data / "catalog.json").read_text()) if e["id"] in wanted]
+        own = [e for e in json.loads((CUSTOM / "catalog.json").read_text()) if e["id"] in wanted]
+        catalog += own
+        own_ids = {e["id"] for e in own}
         missing = wanted - {e["id"] for e in catalog}
         if missing:
             raise SystemExit(f"Not in the 3D catalog: {sorted(missing)}")
 
-        if OUT.exists():
-            shutil.rmtree(OUT)
+        # Clear only the downloaded folders; README.md in OUT is tracked.
         for sub in ("clips", "rigs", "equipment", "skins"):
+            shutil.rmtree(OUT / sub, ignore_errors=True)
             (OUT / sub).mkdir(parents=True)
         (OUT / "catalog.json").write_text(json.dumps(catalog, indent=1))
 
         rigs, equipment = set(), set()
         for entry in catalog:
             for sex in ("male", "female"):
-                clip = data / "clips" / f"{entry['id']}-{sex}.bin"
+                folder = CUSTOM if entry["id"] in own_ids else data
+                clip = folder / "clips" / f"{entry['id']}-{sex}.bin"
                 raw = clip.read_bytes()
                 start = struct.unpack_from("<I", raw, 4)[0]
                 header = json.loads(raw[8:start])
@@ -52,7 +57,8 @@ def main():
         for folder, names in (("rigs", rigs), ("equipment", equipment)):
             for name in names:
                 for suffix in (".bin", ".json"):
-                    shutil.copy(data / folder / (name + suffix), OUT / folder)
+                    own_file = CUSTOM / folder / (name + suffix)
+                    shutil.copy(own_file if own_file.exists() else data / folder / (name + suffix), OUT / folder)
         for skin in (data / "skins").glob("*.jpg"):
             shutil.copy(skin, OUT / "skins")
         # Gym machine models carry their own licence.

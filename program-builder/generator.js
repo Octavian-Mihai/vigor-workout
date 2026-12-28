@@ -60,9 +60,6 @@ const REQUIREMENTS = {
   "machine-chest-press": [
     "chestPress"
   ],
-  "machine-press": [
-    "chestPress"
-  ],
   "smith-machine-bench-press": [
     "smith",
     "bench"
@@ -358,7 +355,6 @@ const POOLS = {
     "machine-chest-press",
     "dumbbell-bench-press",
     "incline-barbell-bench-press",
-    "machine-press",
     "smith-machine-bench-press",
     "dips",
     "push-up"

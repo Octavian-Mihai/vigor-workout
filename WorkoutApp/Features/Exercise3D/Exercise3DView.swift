@@ -25,16 +25,20 @@ struct ExerciseVisualView: View {
         if #available(iOS 18.0, *),
            let library = Exercise3DStore.library,
            let model = Exercise3DStore.exercise(forCatalogID: exercise.id) {
-            Exercise3DView(exercise: model, library: library, accent: .red)
+            Exercise3DView(exercise: model, library: library, accent: .red, photo: photo)
                 .id(model.id)
         } else {
-            ExercisePhotoView(
-                assetName: ExerciseCatalog.imageAssetName(for: exercise),
-                caption: exercise.name,
-                symbolName: "figure.strengthtraining.traditional",
-                showCaption: false
-            )
+            photo
         }
+    }
+
+    private var photo: ExercisePhotoView {
+        ExercisePhotoView(
+            assetName: ExerciseCatalog.imageAssetName(for: exercise),
+            caption: exercise.name,
+            symbolName: "figure.strengthtraining.traditional",
+            showCaption: false
+        )
     }
 }
 
@@ -43,10 +47,12 @@ private struct Exercise3DView: View {
     let exercise: Exercise
     let library: ExerciseLibrary
     let accent: Color
+    let photo: ExercisePhotoView
 
     @AppStorage("exercise3D.sex") private var sexRaw = ExerciseSex.male.rawValue
     @Environment(\.colorScheme) private var colorScheme
     @State private var playing = true
+    @State private var showPhoto = false
     @State private var mistake: Exercise.Mistake?
     @State private var showWrong = true
 
@@ -54,19 +60,23 @@ private struct Exercise3DView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ExercisePlayer(
-                exercise,
-                sex: sex,
-                library: library,
-                playing: playing,
-                mistake: mistake,
-                wrong: showWrong,
-                theme: colorScheme == .dark ? .dark : .softBlue,
-                accent: accent
-            )
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .accessibilityLabel("3D animation of \(exercise.name)")
+            if showPhoto {
+                photo
+            } else {
+                ExercisePlayer(
+                    exercise,
+                    sex: sex,
+                    library: library,
+                    playing: playing,
+                    mistake: mistake,
+                    wrong: showWrong,
+                    theme: colorScheme == .dark ? .dark : .softBlue,
+                    accent: accent
+                )
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityLabel("3D animation of \(exercise.name)")
+            }
 
             HStack {
                 Button {
@@ -77,6 +87,19 @@ private struct Exercise3DView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(playing ? "Pause" : "Play")
+                .disabled(showPhoto)
+
+                // Newer movements have no photo to switch to.
+                if UIImage(named: photo.assetName) != nil {
+                    Button {
+                        showPhoto.toggle()
+                    } label: {
+                        Image(systemName: showPhoto ? "rotate.3d" : "photo")
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(showPhoto ? "Show 3D animation" : "Show movement photo")
+                }
 
                 Spacer()
 
@@ -86,9 +109,10 @@ private struct Exercise3DView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 180)
+                .disabled(showPhoto)
             }
 
-            if !exercise.mistakes.isEmpty {
+            if !showPhoto && !exercise.mistakes.isEmpty {
                 Text("Common mistakes")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -116,9 +140,11 @@ private struct Exercise3DView: View {
                 }
             }
 
-            Text("Drag to turn, pinch to zoom, tap a muscle to isolate it.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if !showPhoto {
+                Text("Drag to turn, pinch to zoom, tap a muscle to isolate it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

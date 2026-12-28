@@ -86,7 +86,6 @@ enum GymEquipment: String, CaseIterable, Identifiable, Hashable, Codable {
         "incline-dumbbell-press": [.dumbbells, .bench],
         "dumbbell-bench-press": [.dumbbells, .bench],
         "machine-chest-press": [.chestPress],
-        "machine-press": [.chestPress],
         "smith-machine-bench-press": [.smith, .bench],
         "overhead-press": [.barbell, .rack],
         "dumbbell-shoulder-press": [.dumbbells],
