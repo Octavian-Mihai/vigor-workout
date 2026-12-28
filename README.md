@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Octavian-Mihai/vigor-workout/actions/workflows/ci.yml/badge.svg)](https://github.com/Octavian-Mihai/vigor-workout/actions/workflows/ci.yml)
 
+[App store link](https://apps.apple.com/ca/app/vigor/id6816463699)
+
 A native iPhone strength-training app, a desktop **Program Builder**, and a **Coach Portal** for digging into a client's data on a laptop. Requires **iOS 17+**.
 
 | Part | What it is | Link |
