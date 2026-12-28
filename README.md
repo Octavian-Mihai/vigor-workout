@@ -50,17 +50,14 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 **[Explore the demo site](https://vigor-workout-demo.vercel.app/)** to see the features without installing anything.
 
-| Home | Logging | Programs |
-|:---:|:---:|:---:|
-| ![Home screen](website/screens/home.png) | ![Custom keypad with RIR](website/screens/workout_logging.png) | ![Programs tab](website/screens/programs.png) |
+| Home | Logging | Programs | Workout summary | 
+|:---:|:---:|:---:|:---:|
+| ![Home screen](website/screens/home.png) | ![Custom keypad with RIR](website/screens/workout_logging.png) | ![Programs tab](website/screens/programs.png) |![Personal records with projected next PR](website/screens/records.png) | 
 
-| Workout summary | Recovery | Exercise catalog |
-|:---:|:---:|:---:|
-| ![Personal records with projected next PR](website/screens/records.png) | ![Stress and muscle-freshness analytics](website/screens/stress_analytics.png) | ![Exercise catalog](website/screens/exercise_catalog.png) |
+| Recovery | Exercise catalog | Cardio | Customization |
+|:---:|:---:|:---:|:---:|
+| ![Stress and muscle-freshness analytics](website/screens/stress_analytics.png) | ![Exercise catalog](website/screens/exercise_catalog.png) | <img src="website/screens/cardio.png" alt="Cardio tab"> | <img src="website/screens/customization.png" alt="Accent and appearance customization"> |
 
-| Cardio | Customization |
-|:---:|:---:|
-| <img src="website/screens/cardio.png" alt="Cardio tab" width="270"> | <img src="website/screens/customization.png" alt="Accent and appearance customization" width="270"> |
 
 ### Apple Watch
 
